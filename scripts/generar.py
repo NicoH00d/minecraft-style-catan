@@ -1,4 +1,5 @@
-"""Genera voxels, revisa voladizos y exporta STL (un color) y 3MF (varios colores)."""
+"""Genera voxels, revisa voladizos y exporta los STL de cada juego a basegame/ y extension/.
+Uso: python generar.py [--export] [basegame|extension] [nombres]"""
 import sys, os, zipfile, time
 import numpy as np, manifold3d as m3
 from multiprocessing import Pool
@@ -36,7 +37,7 @@ def lados(flat):
     return [(30 if flat else 0) + 60 * k for k in range(6)]
 
 
-def hexbase(flat):
+def hexbase(flat, ext=False):
     """placa hexagonal con 2 huecos de iman por lado. Mirando el lado desde fuera los polos van opuestos,
     asi cualquier lado se une con cualquier otro. Abajo lleva grabado + y - junto a cada hueco."""
     def ring(a, z0, z1):
@@ -50,6 +51,7 @@ def hexbase(flat):
             m = m3.Manifold.cube((5., 1.2, .8), True)
             if s > 0: m = m + m3.Manifold.cube((1.2, 5., .8), True)
             quita += [h.rotate((0, 0, ang)), m.translate((AP - 7, s * IMAN_X, 0)).rotate((0, 0, ang))]
+    if ext: quita += [m3.Manifold.cube((2., 2., 1.6), True).translate((2. * x, 2. * y, 0)) for x, y in marca56()]
     return placa - m3.Manifold.batch_boolean(quita, m3.OpType.Add)
 
 
@@ -100,43 +102,43 @@ def tmf(path, name, parts):
         z.writestr('3D/3dmodel.model', model)
 
 
+def cerrada(T):
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1)
+    return bool((np.unique(e, axis=0, return_counts=True)[1] == 2).all())
+
+
 def run(a):
-    nombre, export = a; t0 = time.time()
-    v = crear(nombre)
-    os.makedirs(f'{OUT}/.voxels', exist_ok=True)
-    np.savez_compressed(f'{OUT}/.voxels/{nombre}.npz', g=v.f, colors=np.array(v.colors), flat=v.flat, hexbase=v.hexbase, esc=v.esc)
+    juego, nombre, export = a; t0 = time.time(); D = f'{OUT}/{juego}'
+    v = crear(nombre, juego)
+    np.savez_compressed(f'{D}/.voxels/{nombre}.npz', g=v.f, colors=np.array(v.colors), flat=v.flat, hexbase=v.hexbase, esc=v.esc, ext=v.ext)
     worst, isl = voladizos(v.f, 2 * BASE if v.hexbase else 0)
-    used = [c for i, c in enumerate(v.colors) if (v.f == i + 1).any() or (i == 0 and v.hexbase)]
     top = (np.nonzero(v.f.any((0, 1)))[0].max() + 1) * v.esc
-    msg = f'{nombre:16s} alto {top:4.1f} mm  colores {len(used)}  voladizo max {worst * v.esc} mm  islas {isl}'
+    msg = f'{juego[:4]} {nombre:16s} alto {top:4.1f} mm  voladizo max {worst * v.esc} mm  islas {isl}'
     if export:
-        parts = []
-        for i, c in enumerate(v.colors):
-            m = solid(v.f == i + 1, v.esc)
-            if i == 0 and v.hexbase: m = hexbase(v.flat) if m is None else m + hexbase(v.flat)
-            if m is not None: parts.append((c, m))
         full = solid(v.f > 0, v.esc)
-        if v.hexbase: full = full + hexbase(v.flat)
-        V, T = stl(f'{OUT}/stl/{nombre}.stl', full)
+        if v.hexbase: full = full + hexbase(v.flat, v.ext)
+        V, T = stl(f'{D}/stl/{nombre}.stl', full)
         if '--color' in sys.argv:                              # opcional, solo para impresoras multicolor
-            os.makedirs(f'{OUT}/3mf', exist_ok=True)
+            os.makedirs(f'{D}/3mf', exist_ok=True); parts = []
+            for i, c in enumerate(v.colors):
+                m = solid(v.f == i + 1, v.esc)
+                if i == 0 and v.hexbase: m = hexbase(v.flat, v.ext) if m is None else m + hexbase(v.flat, v.ext)
+                if m is not None: parts.append((c, m))
             if nombre in ('poblado', 'ciudad', 'camino'):
-                for j, c in JUG.items(): tmf(f'{OUT}/3mf/{nombre}_{j}.3mf', f'{nombre}_{j}', [(c, parts[0][1])] + parts[1:])
-            else: tmf(f'{OUT}/3mf/{nombre}.3mf', nombre, parts)
-        e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1)
-        _, cn = np.unique(e, axis=0, return_counts=True)
-        msg += f'  tris {len(T)}  cerrada {bool((cn == 2).all())}  cuerpos {len(full.decompose())}  vol {full.volume()/1000:.1f} cm3'
+                for j, c in (JUG_EXT if v.ext else JUG).items(): tmf(f'{D}/3mf/{nombre}_{j}.3mf', f'{nombre}_{j}', [(c, parts[0][1])] + parts[1:])
+            else: tmf(f'{D}/3mf/{nombre}.3mf', nombre, parts)
+        msg += f'  tris {len(T)}  cerrada {cerrada(T)}  cuerpos {len(full.decompose())}  vol {full.volume()/1000:.1f} cm3'
     return msg + f'  ({time.time()-t0:.1f}s)'
 
 
 if __name__ == '__main__':
-    exp = '--export' in sys.argv; sel = [a for a in sys.argv[1:] if a[0] != '-'] or [*CATALOGO, 'ladron']
-    if exp:
-        for d in ('stl',): os.makedirs(f'{OUT}/{d}', exist_ok=True)
-    if 'ladron' in sel:                                       # prismas lisos, no usa voxels
-        import ladron; sel.remove('ladron')
-        if exp:
-            k = ladron.cama(); _, T = stl(f'{OUT}/stl/ladron.stl', k); _, cn = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0, return_counts=True)
-            print(f'ladron           partes {len(k.decompose())}  cerrada {bool((cn == 2).all())}  vol {k.volume() / 1000:.1f} cm3', flush=True)
+    args = [a for a in sys.argv[1:] if a[0] != '-']; exp = '--export' in sys.argv
+    juegos = [j for j in JUEGOS if j in args] or list(JUEGOS); sel = [a for a in args if a not in JUEGOS]
+    for j in juegos:
+        for d in ('stl', '.voxels'): os.makedirs(f'{OUT}/{j}/{d}', exist_ok=True)
+    if exp and 'basegame' in juegos and (not sel or 'ladron' in sel):     # prismas lisos, no usa voxels
+        import ladron
+        k = ladron.cama(); _, T = stl(f'{OUT}/basegame/stl/ladron.stl', k)
+        print(f'base ladron           partes {len(k.decompose())}  cerrada {cerrada(T)}  vol {k.volume() / 1000:.1f} cm3', flush=True)
     with Pool(4) as p:
-        for m in p.imap(run, [(s, exp) for s in sel]): print(m, flush=True)
+        for m in p.imap(run, [(j, n, exp) for j in juegos for n in JUEGOS[j] if not sel or n in sel]): print(m, flush=True)

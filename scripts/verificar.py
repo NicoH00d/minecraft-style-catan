@@ -1,13 +1,13 @@
-"""Encaje: caminos en los 6 lados, ciudades en los 6 vertices, ficha y ladron en el hueco."""
+"""Encaje: caminos en los 6 lados, ciudades en los 6 vertices, ficha y ladron en el hueco. Uso: python verificar.py [basegame|extension]"""
 import numpy as np, manifold3d as m3, sys
 from multiprocessing import Pool
 from generar import *
 G = 79 / 2; L = 79 / 3 ** .5
 import functools, ladron as LAD
 @functools.lru_cache(None)
-def pieza(n):
+def pieza(n, juego='basegame'):
     if n == 'ladron': return LAD.armado()
-    v = crear(n); m = solid(v.f > 0, v.esc); return m + hexbase(v.flat) if v.hexbase else m
+    v = crear(n, juego); m = solid(v.f > 0, v.esc); return m + hexbase(v.flat, v.ext) if v.hexbase else m
 def imanes():
     """en cada giro relativo: el iman cabe, queda alineado con el del vecino y con polo opuesto"""
     def pos(flat, giro, cx, cy):
@@ -28,8 +28,8 @@ def imanes():
         ok &= max((b ^ im.translate((AP - IMAN_H, s * IMAN_X, IMAN_Z)).rotate((0, 0, a))).volume() for a in lados(f) for s in (1, -1)) < 1e-6
         ok &= b.genus() == 0 and len(b.decompose()) == 1
     return f'imanes: {par} parejas probadas, alineadas y con polo opuesto, caben en el hueco: {ok}. separacion {79 - 2 * AP:.1f} mm'
-def chk(n):
-    t = pieza(n); f = crear(n).flat; r = []
+def chk(a):
+    juego, n = a; t = pieza(n, juego); f = crear(n, juego).flat; r = []
     road, city, tok, rob = pieza('camino'), pieza('ciudad'), pieza('ficha_10'), pieza('ladron')
     a0 = 90 if f else 0
     r.append(max((t ^ road.rotate((0, 0, 90)).translate((G, 0, BASE)).rotate((0, 0, 60 * k + a0))).volume() for k in range(6)))
@@ -37,12 +37,12 @@ def chk(n):
     if not f:
         r.append((t ^ tok.translate((0, CY, BASE))).volume()); r.append(max((t ^ rob.rotate((0, 0, q)).translate((0, CY, z))).volume() for q in range(-90, 91, 15) for z in (BASE, BASE + 4)))
     r.append(max((t ^ pieza('poblado').rotate((0, 0, q)).translate((L, 0, BASE)).rotate((0, 0, 60 * k + 30 + a0))).volume() for k in range(6) for q in (0, 45, 90, 200)))
-    return n, [round(x, 3) for x in r]
+    return f'{juego[:4]} {n}', [round(x, 3) for x in r]
 if __name__ == '__main__':
     for n in ('camino', 'ciudad', 'poblado', 'ficha_10', 'ladron'): pieza(n)     # una sola vez, lo heredan los procesos
     with Pool(4) as p:
-        ns = [n for n in CATALOGO if crear(n).hexbase]
-        for n, r in p.imap(chk, ns): print(f'{n:16s} choque mm3 [camino, ciudad, (ficha, ladron), poblado] =', r, 'OK' if max(r) < .01 else 'REVISAR')
+        juegos = [j for j in JUEGOS if j in sys.argv] or list(JUEGOS)
+        for n, r in p.imap(chk, [(j, n) for j in juegos for n in JUEGOS[j] if crear(n, j).hexbase]): print(f'{n:22s} choque mm3 [camino, ciudad, (ficha, ladron), poblado] =', r, 'OK' if max(r) < .01 else 'REVISAR')
     print(imanes()); road, city = pieza('camino'), pieza('ciudad')
     q = list(LAD.partes().items())
     print('partes del ladron entre si:', round(max((a ^ b).volume() for i, (_, a) in enumerate(q) for _, b in q[:i]), 4))

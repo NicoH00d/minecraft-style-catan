@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Cartas de la ampliacion 5-6</title>
+<!-- Para cambiar algo: edita este archivo, abrelo en el navegador e imprime a PDF en tamano carta, sin margenes y con graficos de fondo -->
+<style>
+@page{size:216mm 279mm;margin:0}
+*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"JetBrains Mono","DejaVu Sans Mono",monospace;color:#24262b}
+.hoja{width:216mm;height:279mm;position:relative;page-break-after:always;overflow:hidden}
+.hoja:last-child{page-break-after:auto}
+.pie{position:absolute;left:27mm;bottom:9mm;font-size:7pt;color:#777}
+.carta{position:absolute;width:54mm;height:80mm;padding:3.2mm;background:var(--c)}
+.dentro{width:100%;height:100%;background:#f4efe2;position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+ clip-path:polygon(0 2mm,1mm 2mm,1mm 1mm,2mm 1mm,2mm 0,calc(100% - 2mm) 0,calc(100% - 2mm) 1mm,calc(100% - 1mm) 1mm,calc(100% - 1mm) 2mm,100% 2mm,100% calc(100% - 2mm),calc(100% - 1mm) calc(100% - 2mm),calc(100% - 1mm) calc(100% - 1mm),calc(100% - 2mm) calc(100% - 1mm),calc(100% - 2mm) 100%,2mm 100%,2mm calc(100% - 1mm),1mm calc(100% - 1mm),1mm calc(100% - 2mm),0 calc(100% - 2mm))}
+.carta h2{font-size:12.5pt;font-weight:800;letter-spacing:.02em;margin-top:4mm;color:var(--t)}
+.arte{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+.arte img{width:45mm}
+.cuadros{display:flex;gap:1.2mm;margin-bottom:5mm}.cuadros i{width:2.6mm;height:2.6mm;background:var(--c)}
+.des .arte{flex:none;height:29mm;background:var(--f);margin-top:3mm}.des .arte img{width:36mm}
+.des p{font-size:7.4pt;line-height:1.42;padding:3mm 3.4mm 0;text-align:center;font-weight:500}
+.des h2{font-size:11pt}
+.rev{padding:0;display:block}.rev svg,.dentro svg{display:block}
+.marca{position:absolute;background:#999}
+.tabla{position:absolute;width:88mm;height:124mm;top:76mm;background:#2f5d3a;padding:4mm}
+.tabla .dentro{align-items:stretch;padding:5mm 5mm 4mm}
+.tabla h2{font-size:14pt;font-weight:800;color:#2f5d3a;margin-bottom:2mm}
+.fila{border-top:.5mm solid #d8cfb8;padding:2.5mm 0 2.3mm;flex:1;display:flex;flex-direction:column;justify-content:center}
+.fila b{font-size:9.4pt;font-weight:800;display:flex;justify-content:space-between}.fila b span{color:#8a7f66;font-weight:700}
+.rec{display:flex;gap:1.4mm;margin-top:1.8mm}.rec i{font-style:normal;font-size:6pt;font-weight:800;color:#fff;padding:1.25mm 1.5mm;background:var(--c)}
+.nota{font-size:6.6pt;line-height:1.45;color:#5d5545;border-top:.5mm solid #d8cfb8;padding-top:2.4mm}
+</style></head><body><script>
+const REC={madera:['Madera','#24572f','bosque_cabana'],lana:['Lana','#5b9322','pradera_corral'],trigo:['Trigo','#b87f0c','campo_granero'],
+ ladrillo:['Ladrillo','#a9432a','colinas_cantera'],mineral:['Mineral','#4a5158','montana_picos']};
+const ICO={ // dibujos propios en cuadros de 1 unidad
+ escudo:['................','..kkkkkkkkkkkk..','..kbbbbbgggggk..','..kbbbbbgggggk..','..kbbbbbgggggk..','..kbbbbbgggggk..','..kgggggbbbbbk..','..kgggggbbbbbk..','..kgggggbbbbbk..','...kggggbbbbk...','...kggggbbbbk...','....kgggbbbk....','.....kggbbk.....','......kgbk......','.......kk.......','................'],
+ cofre:['................','................','....kkkkkkkk....','...kttttttttk...','..kttttttttttk..','.kttttttttttttk.','.kttttttttttttk.','.kkkkkkookkkkkk.','.kddddkookddddk.','.kddddkkkkddddk.','.kddddddddddddk.','.kddddddddddddk.','.kddddddddddddk.','.kkkkkkkkkkkkkk.','................','................'],
+ cesta:['................','...oo......vv...','..oooo....vvvv..','..oooo.rr.vvvv..','...oo.rrrr.vv...','.kkkkkkkkkkkkkk.','.kttttttttttttk.','.kdtdtdtdtdtdtk.','..ktdtdtdtdtdk..','..kdtdtdtdtdtk..','..ktdtdtdtdtdk..','...kttttttttk...','...kkkkkkkkkk...','................','................','................']};
+const COL={k:'#24262b',b:'#2f6fb3',g:'#d9dde0',t:'#c79a5b',d:'#8a5a34',o:'#f0b429',r:'#b04a31',v:'#8b4bd8'};
+const pix=(g,mm)=>`<svg width="${mm}mm" height="${mm}mm" viewBox="0 0 16 16" shape-rendering="crispEdges">`+g.map((f,y)=>[...f].map((c,x)=>COL[c]?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`:'').join('')).join('')+'</svg>';
+const DES={caballero:['Caballero','#2f5fa3','#dbe6f3',()=>pix(ICO.escudo,27),'Manda al ladrón a otro terreno. Luego toma al azar una carta de un rival que tenga casa o torre ahí.'],
+ carreteras:['Carreteras','#0f7d52','#d8efe3',()=>'<img src="caminos.png">','Coloca gratis dos carreteras tuyas. Deben seguir las reglas normales de construcción.'],
+ monopolio:['Monopolio','#9a5a1c','#f3e3cc',()=>pix(ICO.cofre,27),'Nombra una materia prima. Los demás te entregan todas las cartas que tengan de ella.'],
+ abundancia:['Abundancia','#6d3bb0','#e8dcf6',()=>pix(ICO.cesta,27),'Toma de la reserva dos materias primas a tu gusto. Pueden ser iguales.']};
+const caja=(c,t,h,cl='')=>`<div class="carta ${cl}" style="--c:${c};--t:${c}${t}">${h}</div>`;
+const recurso=r=>caja(REC[r][1],'',`<div class="dentro"><h2>${REC[r][0]}</h2><div class="arte"><img src="${REC[r][2]}.png"></div><div class="cuadros"><i></i><i></i><i></i></div></div>`);
+const desa=d=>{const [n,c,f,a,t]=DES[d];return caja(c,`;--f:${f}`,`<div class="dentro"><h2>${n}</h2><div class="arte">${a()}</div><p>${t}</p></div>`,'des')};
+const hexa=(cx,cy,r,f)=>{let o='';for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(Math.max(Math.abs(x),Math.abs(x)/2+Math.abs(y)*.866)<=r*.92)o+=`<rect x="${cx+x}" y="${cy+y}" width="1.04" height="1.04" fill="${f(x,y)}"/>`;return o};
+const reves=(a,b,c)=>{let s=`<svg width="54mm" height="80mm" viewBox="0 0 54 80" shape-rendering="crispEdges"><rect width="54" height="80" fill="${a}"/>`;
+ for(let y=0;y<80;y+=2)for(let x=0;x<54;x+=2)if((x*7+y*13+(x*y)%11)%5==0)s+=`<rect x="${x}" y="${y}" width="2.04" height="2.04" fill="${b}"/>`;
+ return caja(a,'',s+hexa(26.5,39.5,18,()=>c)+hexa(26.5,39.5,14,()=>a)+hexa(26.5,39.5,8,(x,y)=>(x+y)%2?c:b)+'</svg>','rev')};
+const X=27,Y=16; let html='';
+const marcas=()=>{let m='';for(let i=0;i<4;i++)for(const y of [Y-7,Y+242])m+=`<div class="marca" style="left:${X+54*i-.05}mm;top:${y}mm;width:.1mm;height:5mm"></div>`;
+ for(let j=0;j<4;j++)for(const x of [X-7,X+164])m+=`<div class="marca" style="left:${x}mm;top:${Y+80*j-.05}mm;width:5mm;height:.1mm"></div>`;return m};
+const hoja=(cs,pie)=>{const n=cs.length,pos=cs.map((_,i)=>i<n-n%3||n%3==0?[i%3,Math.floor(i/3)]:[n%3==1?1:(i%3)*2,Math.floor(i/3)]);   // la ultima fila va simetrica: coincide a doble cara
+ html+=`<div class="hoja">${marcas()}${cs.map((c,i)=>c.replace('style="',`style="left:${X+54*pos[i][0]}mm;top:${Y+80*pos[i][1]}mm;`)).join('')}<div class="pie">${pie}</div></div>`};
+const mazo=Object.keys(REC).flatMap(r=>Array(5).fill(r)),dev=[...Array(6).fill('caballero'),'carreteras','monopolio','abundancia'];
+const RA=reves('#24572f','#2f6b3b','#f0b429'),RD=reves('#4a2a7a','#5a3691','#d9dde0');
+for(let i=0;i<25;i+=9){const t=mazo.slice(i,i+9);hoja(t.map(recurso),`Materias primas, hoja ${i/9+1} de 3`);hoja(t.map(()=>RA),`Reverso de materias primas, hoja ${i/9+1} de 3`)}
+hoja(dev.map(desa),'Cartas de desarrollo');hoja(dev.map(()=>RD),'Reverso de desarrollo');
+const it=l=>`<div class="rec">${l.map(r=>`<i style="--c:${REC[r][1]}">${REC[r][0].toUpperCase()}</i>`).join('')}</div>`;
+const F=[['Carretera','0 puntos',['madera','ladrillo']],['Poblado (casa)','1 punto',['madera','ladrillo','lana','trigo']],['Ciudad (torre)','2 puntos',['trigo','trigo','mineral','mineral','mineral']],['Carta de desarrollo','sorpresa',['lana','trigo','mineral']]];
+const tabla=x=>`<div class="tabla" style="left:${x}mm"><div class="dentro"><h2>Cuánto cuesta</h2>${F.map(f=>`<div class="fila"><b>${f[0]}<span>${f[1]}</span></b>${it(f[2])}</div>`).join('')}<div class="nota">Ruta más larga (5 o más): 2 puntos<br>Ejército más grande (3 o más): 2 puntos<br>Gana quien llega a 10 en su turno</div></div></div>`;
+html+=`<div class="hoja">${tabla(16)}${tabla(112)}<div class="pie">Tablas de costes: una por jugador nuevo</div></div>`;
+document.body.innerHTML=html;
+</script></body></html>

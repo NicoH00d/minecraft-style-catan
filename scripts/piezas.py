@@ -19,7 +19,7 @@ PAL = dict(
     blanco='F1F1EC', negro='24262B', oro='DB9A12', crema='EADFC4', agua='3E93D6',
     piedra='868D93', piedra2='4A5158', violeta='8B4BD8', arcilla='8E3524', naranja='C96A2C',
     arena='DDBE7E', arena2='B98A45', cacto='4C8F3C', cafe='4B2E22', mar='1F66B0',
-    rojo='C22B28', tabla='C79A5B', capa='4B4E57', azul='2455B8', naranja_j='E8711A', crudo='F1EFE8')
+    rojo='C22B28', tabla='C79A5B', capa='4B4E57', azul='2455B8', naranja_j='E8711A', crudo='F1EFE8', verde_j='12A56B', chocolate='4A2716')
 
 
 def hexd(x, y, flat=False):
@@ -47,7 +47,7 @@ CX, CYY = np.meshgrid(cc, cc, indexing='ij')
 class Vox:
     def __init__(s, *colors, flat=False, hexbase=True):
         s.g = np.zeros((N, N, NZ), np.uint8)
-        s.colors, s.flat, s.hexbase, s.fino = list(colors), flat, hexbase, False
+        s.colors, s.flat, s.hexbase, s.fino, s.ext = list(colors), flat, hexbase, False, False
         m = np.ones((48, 48), bool)
         for dx in (-1, 1):
             for dy in (-1, 1):
@@ -230,6 +230,18 @@ def techo(v, x, y, z, dx, dy, col, axis=0):
         else: v.box(x + k, y, z + k, dx - 2 * k, dy, 1, col)
         k += 1
     return z + k
+
+
+def marca56():
+    """cuadros del texto 5-6 en espejo (se lee desde abajo). El 6 va relleno: sin islas sueltas en la primera capa"""
+    out = [(-4, -1)]; x = -5
+    for g in (GLYPH['5'], ('0', '0', '1', '0', '0'), GLYPH['6']):
+        w = 3
+        for r, fila in enumerate(g):
+            for k in range(w):
+                if (fila * 3 if len(fila) == 1 else fila)[k] == '1': out.append((-(x + k), 2 - r))
+        x += w + 1
+    return out
 
 
 # ---------- losetas de tierra ----------
@@ -482,6 +494,222 @@ def mar_ballena():
     return v
 
 
+# ---------- losetas nuevas de la ampliacion 5-6 ----------
+def bosque_cabana():
+    v = Vox('tierra', 'pasto', 'hoja', 'hoja2')
+    n = noise(104, 8)
+    h = 2 + 2 * np.floor(np.clip((CYY + 4) / 16, 0, 1.6) + n * 1.3)
+    h[sock_dist() < 15.5] = 2
+    h[(CX > -15) & (CX < 9) & (CYY > 3) & (CYY < 25)] = 4
+    v.land(h, 'pasto', 'tierra'); v.socket()
+    # cabana de troncos con porche, ventana y chimenea
+    z = BASE + 4; x0, y0 = -12, 9
+    v.box(x0, y0, z, 18, 13, 9, 'tierra')
+    for k in range(1, 9, 3): v.box(x0, y0, z + k + 1, 18, 1, 1, None); v.box(x0, y0 + 12, z + k + 1, 18, 1, 1, None); v.box(x0, y0, z + k + 1, 1, 13, 1, None); v.box(x0 + 17, y0, z + k + 1, 1, 13, 1, None)
+    for x in (x0, x0 + 16): v.box(x, y0, z, 2, 2, 9, 'tierra')
+    v.box(x0 + 7, y0, z, 4, 2, 6, None); v.box(x0 + 12, y0, z + 3, 3, 1, 3, None); v.box(x0 + 3, y0, z + 3, 3, 1, 3, None)
+    techo(v, x0 - 1, y0 - 1, z + 9, 20, 15, 'hoja2', axis=0)
+    v.box(x0 + 13, y0 + 7, z + 9, 4, 4, 11, 'tierra'); v.box(x0 + 14, y0 + 8, z + 17, 2, 2, 3, None)
+    v.box(x0 + 6, y0 - 3, z - 2, 6, 3, 2, 'tierra')
+    for x, y, t in ((-25, 8, (10, 10, 8, 6)), (-14, 28, (8, 6)), (2, 29, (10, 8, 6)), (15, 25, (10, 10, 8, 6)), (26, 10, (10, 8, 6)), (-27, -8, (8, 6))): pino(v, x, y, t)
+    for x, y, s in ((14, 12, 0), (26, -8, 1), (-20, -19, 0)): roble(v, x, y, s)
+    for k, (dy, dz) in enumerate(((0, 0), (2, 0), (4, 0), (1, 2), (3, 2), (2, 4))): tronco(v, 13, -30 + dy, BASE + 2 + dz, 9, 0, tip=None)
+    return v
+
+
+def pradera_corral():
+    v = Vox('tierra', 'lima', 'blanco', 'negro')
+    n = noise(112, 9)
+    h = 2 + 2 * np.floor(np.clip((CYY + 2) / 20, 0, 1.2) + n * 1.2)
+    h[sock_dist() < 15.5] = 2
+    h[(CX > -31) & (CX < 5) & (CYY > 2) & (CYY < 27)] = 4
+    h[(CX > 8) & (CX < 26) & (CYY > 6) & (CYY < 24)] = 4
+    v.land(h, 'lima', 'tierra'); v.socket()
+    z = BASE + 4
+    # corral con ovejas
+    for y in (4, 24):
+        v.box(-24, y, z + 2, 26, 1, 2, 'tierra'); v.box(-24, y, z, 26, 1, 1, 'tierra')
+        for x in range(-24, 3, 5): v.box(x, y - (y == 24) * 0, z, 2, 2, 6, 'tierra')
+    for x in (-24, 1):
+        v.box(x, 4, z + 2, 1, 21, 2, 'tierra'); v.box(x, 4, z, 1, 21, 1, 'tierra')
+        for y in range(4, 25, 5): v.box(x, y, z, 2, 2, 6, 'tierra')
+    for x, y, d in ((-17, 10, 0), (-7, 9, 1), (-14, 19, 2), (-4, 18, 3)): oveja(v, x, y, d)
+    for x, y, d in ((25, -6, 3), (-26, -10, 1), (12, 28, 0)): oveja(v, x, y, d)
+    # pozo con techito
+    cx, cy = 17, 14
+    v.sq(cx, cy, z, 12, 5, 'blanco', cut=2); v.sq(cx, cy, z + 1, 6, 5, None, cut=1)
+    for sx in (-6, 4): v.box(cx + sx, cy - 1, z + 5, 2, 3, 6, 'tierra')
+    for k in range(4): v.box(cx - 6, cy - 1, z + 11 + k, 2 + k + 1, 3, 1, 'tierra'); v.box(cx + 3 - k, cy - 1, z + 11 + k, 3 + k, 3, 1, 'tierra')
+    v.box(cx - 6, cy - 1, z + 15, 12, 3, 1, 'tierra')
+    for k in range(5): v.box(cx - 7 + 0 * k, cy - 4 + k, z + 15 + k, 14, 9 - 2 * k, 1, 'tierra')
+    r = np.random.default_rng(15)
+    for _ in range(26):
+        x, y = r.integers(-16, 16) * 2, r.integers(-19, 18) * 2
+        i, j = (x + O) // 2, (y + O) // 2
+        if v.mask[i, j] and v.ground(x, y) == BASE + v.h[i, j] and np.hypot(x + 1, y + 1 - CY) > 14.5: v.box(x, y, v.ground(x, y), 2, 2, 1, 'lima')
+    return v
+
+
+def campo_granero():
+    v = Vox('tierra', 'oro', 'crema', 'agua')
+    r = np.random.default_rng(107)
+    v.land(np.full((48, 48), 2), 'tierra')
+    for i, j in zip(*np.nonzero(v.mask)):
+        x, y = i * 2 - O, j * 2 - O
+        if np.hypot(x + 1, y + 1 - CY) < 15: continue
+        if (x // 2) % 3 == 0 or y in (0, 2): continue                 # surcos en el otro sentido y un camino
+        k = int(r.choice((4, 5, 5, 6))) if y > 3 else int(r.choice((3, 3, 4)))
+        v.box(x, y, BASE + 2, 2, 2, k, 'oro')
+        if r.random() < .35: v.box(x + r.integers(0, 2), y + r.integers(0, 2), BASE + 2 + k, 1, 1, 1, 'oro')
+    v.socket()
+    z = BASE + 2
+    # granero de techo quebrado
+    v.box(-25, 2, z, 27, 22, 30, None)
+    x0, y0, W, L = -20, 6, 16, 16
+    v.box(x0, y0, z, W, L, 9, 'crema')
+    for k in range(4): v.box(x0 - 1 + k // 2, y0 - 1, z + 9 + k, W + 2 - 2 * (k // 2), L + 2, 1, 'tierra')
+    for k in range(7): v.box(x0 + 1 + k, y0 - 1, z + 13 + k, W - 2 - 2 * k, L + 2, 1, 'tierra')
+    v.box(x0 + 1, y0 - 1, z + 9, W - 2, 1, 4, None); v.box(x0 + 4, y0, z, 8, 2, 7, None); v.box(x0 + 4, y0 + 1, z, 8, 1, 7, 'tierra')
+    for k in range(7): v.box(x0 + 4 + k, y0, z + k, 1, 1, 1, 'crema'); v.box(x0 + 11 - k, y0, z + k, 1, 1, 1, 'crema')
+    v.box(x0 + 6, y0 - 1, z + 11, 4, 2, 3, None)
+    # silo
+    a = np.arange(N) - O + .5; X, Y = np.meshgrid(a, a, indexing='ij'); d = np.hypot(X - 5, Y - 17)
+    v.box(-1, 11, z, 13, 13, 30, None)
+    for k in range(19): v.g[d <= (5 if k % 5 else 5.6), z + k] = v.c('crema')
+    for k in range(5): v.g[d <= 5.2 - k, z + 19 + k] = v.c('tierra')
+    # espantapajaros y pacas
+    x, y = 21, 11; v.box(x - 5, y - 4, z, 12, 10, 9, None); v.box(x, y, z, 2, 2, 5, 'tierra')
+    for k in range(4): v.box(x - 1 - k, y, z + 5 + k, 4 + 2 * k, 2, 1, 'tierra')
+    v.box(x - 4, y, z + 9, 10, 2, 1, 'tierra'); v.box(x - 1, y - 1, z + 10, 4, 4, 4, 'crema'); v.box(x - 2, y - 2, z + 14, 6, 6, 1, 'tierra'); v.box(x, y, z + 15, 2, 2, 2, 'tierra')
+    for x, y, zz in ((21, 22, 0), (14, 26, 0)):
+        v.box(x - 1, y - 1, z, 7, 6, 8, None); v.box(x, y, z, 5, 4, 4, 'oro')
+    return v
+
+
+def montana_picos():
+    v = Vox('piedra2', 'piedra', 'blanco', 'violeta')
+    n = noise(121, 5); n2 = noise(133, 9)
+    def cone(px, py, H, s):
+        d = np.maximum(np.abs(CX - px), np.abs(CYY - py)) * .55 + np.hypot(CX - px, CYY - py) * .45
+        return H - s * d
+    h = np.maximum.reduce([cone(-14, 14, 42, 2.2), cone(15, 19, 38, 2.25), cone(0, 26, 24, 1.9), cone(-27, -4, 15, 1.5), cone(-20, -20, 9, 1.4)])
+    h = np.maximum(2, 2 * np.round((h + (n - .5) * 12 + (n2 - .5) * 4) / 2))
+    h[sock_dist() < 14] = 2
+    h[(CX > 15) & (CX < 31) & (CYY > -14) & (CYY < 3)] = 4
+    v.land(h, 'piedra')
+    v.socket()
+    # torre vigia en ruinas
+    z = BASE + 4; x, y = 18, -11
+    v.box(x, y, z, 11, 11, 13, 'piedra'); v.box(x + 2, y + 2, z + 9, 7, 7, 5, None)
+    for a in range(0, 11, 4):
+        for b in range(0, 11, 4):
+            if a in (0, 8) or b in (0, 8): v.box(x + a, y + b, z + 13, 3, 3, 3 if (a, b) != (8, 8) else 0, 'piedra')
+    v.box(x + 4, y, z, 3, 2, 5, None); v.box(x + 5, y, z + 5, 1, 2, 1, None); v.box(x, y + 4, z + 5, 1, 3, 3, None); v.box(x + 10, y + 4, z + 5, 1, 3, 3, None)
+    r = np.random.default_rng(13)
+    for k in range(3, 13, 3):
+        for a in range(0, 11, 3): v.box(x + a + k % 2, y, z + k, 1, 1, 1, None) if r.random() < .5 else None
+    # cristales
+    for x, y, hh in ((-9, 2, 6), (-7, 2, 9), (-7, 4, 5), (6, 5, 5), (8, 5, 8), (-24, -14, 4), (-22, -14, 7)):
+        z = v.ground(x, y); v.box(x, y, BASE, 2, 2, z - BASE + hh - 2, 'violeta')
+    return v
+
+
+def colinas_cantera():
+    v = Vox('arcilla', 'naranja', 'arena', 'cafe')
+    n = noise(141, 6)
+    d = np.hypot((CX + 2) * .95, CYY - 6)
+    h = np.clip((d - 9) * 1.25, 0, 24) * np.clip((CYY + 4) / 16, 0, 1) + (n - .5) * 5
+    h = np.maximum(h, 11 - np.hypot(CX + 28, CYY + 6) * .9)
+    h = np.where(h < 4, 2, 4 * np.round(h / 4) + 2)
+    h[sock_dist() < 15.5] = 2
+    h[(CX > 9) & (CX < 28) & (CYY > -8) & (CYY < 8)] = 2
+    v.land(h, 'naranja'); v.socket()
+    z = BASE + 2
+    # escalera tallada en la cantera
+    for k in range(9): v.box(-6, 14 + 2 * k, z, 6, 2, 2 * k + 2, 'naranja'); v.box(-6, 14 + 2 * k, z + 2 * k + 2, 6, 2, 30, None)
+    # horno de dos chimeneas
+    v.box(11, -5, z, 15, 11, 7, 'arcilla'); v.box(10, -6, z + 7, 17, 13, 1, 'cafe'); v.box(12, -4, z + 8, 13, 9, 2, 'arcilla')
+    for x, H in ((12, 13), (20, 10)):
+        v.box(x, -2, z + 10, 5, 5, H, 'arcilla'); v.box(x - 1, -3, z + 10 + H, 7, 7, 2, 'cafe'); v.box(x + 1, -1, z + 10 + H - 2, 3, 3, 9, None)
+    for x in (13, 20): v.box(x, -5, z, 4, 3, 4, None); v.box(x + 1, -5, z + 4, 2, 3, 1, None)
+    # ladrillos apilados y vagoneta
+    for x, y, nn in ((-12, 7, 3), (4, 8, 2), (-25, -12, 3), (19, -20, 3)):
+        zz = v.ground(x, y)
+        for k in range(nn):
+            for a in range(2):
+                if k % 2 == 0: v.box(x + a * 3, y, zz + k * 2, 3, 6, 2, 'arcilla' if (a + k) % 2 else 'cafe')
+                else: v.box(x, y + a * 3, zz + k * 2, 6, 3, 2, 'cafe' if (a + k) % 2 else 'arcilla')
+        v.box(x + 2, y, zz + 1, 1, 6, 1, None)
+    return v
+
+
+def desierto_ruinas():
+    v = Vox('arena2', 'arena', 'cacto', 'arcilla')
+    n = noise(151, 9)
+    w = np.sin((CYY - CX * .5) * .3 + n * 4)
+    h = 2 + 2 * np.round(np.clip(w * 1.3 + .5 + CYY / 30, 0, 3))
+    h[sock_dist() < 15.5] = 2
+    h[(np.abs(CX) < 19) & (CYY > 3) & (CYY < 31)] = 2
+    v.land(h, 'arena'); v.socket()
+    z = BASE + 2
+    # plataforma y obelisco
+    v.sq(0, 17, z, 32, 2, 'arena2', w2=26); v.sq(0, 17, z + 2, 28, 2, 'arena', w2=22)
+    v.sq(0, 19, z + 4, 12, 3, 'arena2')
+    for k in range(24): v.sq(0, 19, z + 7 + k, 8 if k < 12 else 6, 1, 'arena')
+    for k in range(3): v.sq(0, 19, z + 31 + k, 6 - 2 * k, 1, 'arena2')
+    for k in range(9, 28, 4): v.box(-2, 15 if k < 19 else 16, z + k, 4, 1, 2, None)
+    for k in range(4): v.box(-4, 4 + k, z + k, 8, 3, 1, 'arena2')
+    # columnas: enteras y rotas
+    for x, y, H in ((-12, 9, 14), (9, 9, 9), (-12, 23, 7), (9, 23, 14)):
+        v.box(x - 1, y - 1, z + 4, 6, 6, 1, 'arena2'); v.box(x, y, z + 5, 4, 4, H, 'arena')
+        if H == 14: v.box(x - 1, y - 1, z + 5 + H, 6, 6, 2, 'arena2')
+        else: v.box(x, y, z + 5 + H, 2, 4, 2, 'arena2')
+    v.box(-26, 0, v.ground(-24, 1), 9, 4, 4, 'arena'); v.box(-23, 0, v.ground(-30, 1) + 2, 1, 4, 3, None)     # columna caida
+    def cactus(x, y, H, brazos=True):
+        zc = v.ground(x, y); v.box(x, y, zc, 3, 3, H, 'cacto')
+        if brazos: v.box(x + 3, y, zc + 4, 1, 3, 2, 'cacto'); v.box(x + 4, y, zc + 5, 2, 3, 5, 'cacto'); v.box(x - 1, y, zc + 6, 1, 3, 2, 'cacto'); v.box(x - 3, y, zc + 7, 2, 3, 4, 'cacto')
+        v.box(x, y + 1, zc + H, 2, 2, 1, 'arcilla')
+    cactus(24, 2, 13); cactus(20, -16, 9, False); cactus(-24, 14, 10, False); cactus(-22, -18, 12)
+    return v
+
+
+def mar_faro():
+    v = olas(Vox('mar', 'agua', 'blanco', 'piedra2', flat=True), 161)
+    for w, k in ((30, 3), (26, 5), (20, 7), (16, 9)): v.sq(0, 2, BASE, w, k, 'piedra2', cut=4 if w > 16 else 2)
+    for x, y, a, b, H in ((-22, -14, 8, 6, 4), (-20, -12, 4, 3, 7), (18, 18, 6, 6, 4)): v.box(x, y, BASE, a, b, H, 'piedra2')
+    z = BASE + 9
+    a = np.arange(N) - O + .5; X, Y = np.meshgrid(a, a, indexing='ij'); d = np.hypot(X, Y - 2)
+    for k in range(24): v.g[d <= 6.6 - k * .09 + (.6 if (k // 6) % 2 else 0), z + k] = v.c('blanco')
+    for k in range(3): v.g[d <= 5 + k, z + 24 + k] = v.c('piedra2')
+    for k in range(6): v.g[d <= 4.2, z + 27 + k] = v.c('blanco')
+    for a0 in range(4): v.box(-1 + (a0 == 0) * 4 - (a0 == 1) * 4, 1 + (a0 == 2) * 4 - (a0 == 3) * 4, z + 28, 2, 2, 3, None)
+    for k in range(6): v.g[d <= 5.2 - k, z + 33 + k] = v.c('piedra2')
+    v.box(-2, -6, z, 4, 4, 6, None); v.box(-1, -6, z + 6, 2, 4, 1, None)
+    for k in range(4): v.box(-3, -14 + 2 * k, BASE, 6, 2, 3 + 2 * k, 'piedra2'); v.box(-3, -14 + 2 * k, BASE + 3 + 2 * k, 6, 2, 8 if k < 3 else 0, None)
+    return v
+
+
+def mar_naufragio():
+    v = olas(Vox('mar', 'agua', 'blanco', 'tierra', flat=True), 173, None, bajo=1)
+    z = BASE
+    v.box(-22, -8, z, 42, 18, 3, None); v.box(-22, -8, z, 42, 18, 2, 'mar')
+    # casco partido e inclinado: la proa sale del agua
+    for k in range(30):
+        x = -18 + k; H = 3 + k // 3; w = 10 if k < 24 else 10 - 2 * ((k - 23) // 2)
+        v.box(x, 1 - w // 2, z, 1, w, H + 2, 'tierra')
+        if 3 < k < 26: v.box(x, 1 - w // 2 + 2, z + H, 1, w - 4, 3, None)
+        if k % 5 == 0 and k < 24: v.box(x, 1 - w // 2, z, 1, w, H + 3, 'tierra'); v.box(x, 1 - w // 2 + 2, z + H, 1, w - 4, 4, None)
+    v.box(-13, -4, z + 3, 4, 3, 6, None); v.box(-6, 3, z + 5, 3, 4, 6, None)                         # boquetes
+    v.box(0, 0, z, 2, 2, 27, 'tierra')
+    for k in range(5): v.box(0 - k, 0, z + 14 + k, 2 + 2 * k, 2, 1, 'tierra')
+    v.box(-5, 0, z + 19, 12, 2, 1, 'tierra')
+    for k in range(7): v.box(-5 + k // 2, 0, z + 20 + k, 12 - k - (k % 3), 1, 1, 'blanco')
+    # barriles y rocas
+    for x, y in ((-20, 16), (14, -16), (20, -12)): v.sq(x, y, z, 6, 5, 'tierra', cut=1); v.sq(x, y, z + 5, 4, 1, 'tierra')
+    for x, y, a, b, H in ((-24, -16, 10, 7, 4), (-22, -14, 5, 4, 8), (16, 14, 8, 8, 4), (18, 16, 3, 3, 7)): v.box(x, y, z, a, b, H, 'tierra')
+    return v
+
+
 F3 = {'0': '757', '1': '262', '2': '', '3': ''}
 GLYPH = {'0': ('111', '101', '101', '101', '111'), '1': ('010', '110', '010', '010', '111'), '2': ('111', '001', '111', '100', '111'),
          '3': ('111', '001', '111', '001', '111'), '4': ('101', '101', '111', '001', '001'), '5': ('111', '100', '111', '001', '111'),
@@ -655,7 +883,7 @@ def ciudad(col='rojo'):
     return v
 
 
-def ficha(n):
+def ficha(n, ext=False):
     c = 'rojo' if n in (6, 8) else 'negro'
     v = P('crema', c)
     a = np.arange(N) - O + .5
@@ -664,6 +892,10 @@ def ficha(n):
     texto(v, str(n), 0, 2, 3, 1, c, px=2, gap=2)
     k = 6 - abs(7 - n); w = 3 * k - 1
     for i in range(k): v.box(0 - w // 2 + 3 * i, -8, 3, 2, 2, 1, c)
+    if ext:                                 # marca 5-6 hundida por debajo, para separarlas al guardar
+        m = v.g[:, :, 0].copy(); v.g[:, :, 0] = 0
+        for x, y in marca56(): m[int(x) + O - 1, int(y) + O] = 0
+        v.g[:, :, 0] = m
     return v
 
 
@@ -671,11 +903,13 @@ def ficha(n):
 CAPAS = {
     'bosque': [(0, 'tierra'), (7, 'hoja2')], 'pradera': [(0, 'tierra'), (7, 'lima')], 'campo': [(0, 'tierra'), (9, 'oro')],
     'montana': [(0, 'piedra2'), (7, 'piedra'), (34, 'blanco')], 'colinas': [(0, 'arcilla'), (7, 'naranja'), (19, 'arcilla')], 'desierto': [(0, 'arena2'), (7, 'arena')],
+    'mar_faro': [(0, 'mar'), (10, 'blanco'), (40, 'rojo')], 'mar_naufragio': [(0, 'mar'), (9, 'tierra'), (26, 'blanco')],
     'mar': [(0, 'mar'), (10, 'blanco')], 'mar_ballena': [(0, 'mar'), (10, 'blanco')], 'puerto': [(0, 'mar'), (9, 'tierra'), (14, 'crema')],
     'ficha': [(0, 'crema'), (3, 'negro')], 'poblado': [(0, 'tabla'), (10.5, 'jugador')], 'ciudad': [(0, 'tabla'), (17.5, 'jugador')], 'camino': [(0, 'jugador')], 'ladron': [(0, 'capa')]}
 UNO = dict(bosque='hoja2', pradera='lima', campo='oro', montana='piedra', colinas='naranja', desierto='arena', mar='mar', mar_ballena='mar', puerto='mar',
            ficha='crema', poblado='jugador', ciudad='jugador', camino='jugador', ladron='capa')
 JUG = dict(rojo='rojo', azul='azul', blanco='crudo', naranja='naranja_j')
+JUG_EXT = dict(verde='verde_j', cafe='chocolate')
 CATALOGO = {  # nombre: (funcion, args, cantidad)
     'bosque': (bosque, (), 4), 'pradera': (pradera, (), 4), 'campo': (campo, (), 4),
     'montana': (montana, (), 3), 'colinas': (colinas, (), 3), 'desierto': (desierto, (), 1),
@@ -685,6 +919,17 @@ CATALOGO = {  # nombre: (funcion, args, cantidad)
     **{f'ficha_{n}': (ficha, (n,), 1 if n in (2, 12) else 2) for n in (2, 3, 4, 5, 6, 8, 9, 10, 11, 12)}}
 
 
-def crear(nombre):
-    f, a, _ = CATALOGO[nombre]
-    return f(*a).finish()
+# ampliacion 5-6: las losetas y fichas llevan la marca 5-6 por debajo
+EXTENSION = {
+    'bosque_cabana': (bosque_cabana, (), 2), 'pradera_corral': (pradera_corral, (), 2), 'campo_granero': (campo_granero, (), 2),
+    'montana_picos': (montana_picos, (), 2), 'colinas_cantera': (colinas_cantera, (), 2), 'desierto_ruinas': (desierto_ruinas, (), 1),
+    'mar_faro': (mar_faro, (), 1), 'mar_naufragio': (mar_naufragio, (), 1), 'puerto_general': (puerto, ('general',), 1), 'puerto_lana': (puerto, ('lana',), 1),
+    'camino': (camino, (), 30), 'poblado': (poblado, (), 10), 'ciudad': (ciudad, (), 8),
+    **{f'ficha_{n}': (ficha, (n, True), 1) for n in (2, 3, 4, 5, 6, 8, 9, 10, 11, 12)}}
+JUEGOS = {'basegame': CATALOGO, 'extension': EXTENSION}
+
+
+def crear(nombre, juego='basegame'):
+    f, a, _ = JUEGOS[juego][nombre]
+    v = f(*a); v.ext = juego == 'extension'
+    return v.finish()

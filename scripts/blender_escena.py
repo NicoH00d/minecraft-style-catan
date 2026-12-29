@@ -1,12 +1,13 @@
 """Construye la escena en Blender y renderiza. Uso: python blender_escena.py <vista> <salida> [ancho alto muestras]
-vistas: tablero | cerca | arriba | piezas | figuras | casas | ladron | imanes | loseta:<nombre> | giro | blend"""
+vistas: tablero | tablero56 | cerca56 | figuras56 | reverso | blend56 | carta:<pieza> | cerca | arriba | piezas | figuras | casas | ladron | imanes | loseta:<nombre> | giro | blend
+Las piezas de la ampliacion se nombran extension/<nombre>"""
 import bpy, sys, os, math, random
 import numpy as np
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from generar import hexbase, mesh_arrays, lados
 import ladron as LAD
-from piezas import CAPAS, UNO, IMAN_D, IMAN_H, IMAN_X, IMAN_Z, HUECO_H, PAL, O, AP, R, BASE, JUG, CATALOGO
+from piezas import CAPAS, UNO, JUG_EXT, EXTENSION, IMAN_D, IMAN_H, IMAN_X, IMAN_Z, HUECO_H, PAL, O, AP, R, BASE, JUG, CATALOGO
 OUT = os.path.dirname(HERE)
 view, salida = sys.argv[1], sys.argv[2]
 W, H, S = [int(x) for x in (sys.argv[3:6] or (960, 640, 24))]
@@ -38,7 +39,8 @@ def mat(name):
 def mesh_from(nombre, recolor=None):
     key = nombre + (('_' + recolor) if recolor else '')
     if key in bpy.data.meshes: return bpy.data.meshes[key]
-    d = np.load(f'{OUT}/.voxels/{nombre}.npz'); g = d['g']; cols = [str(c) for c in d['colors']]
+    juego, nombre = nombre.split('/') if '/' in nombre else ('basegame', nombre)
+    d = np.load(f'{OUT}/{juego}/.voxels/{nombre}.npz'); g = d['g']; cols = [str(c) for c in d['colors']]
     fam = nombre if nombre in CAPAS else nombre.split('_')[0]
     bandas = CAPAS[fam] if MODO == 'capas' else [(0, UNO[fam])]
     if nombre in ('ficha_6', 'ficha_8') and MODO == 'capas': bandas = [(0, 'crema'), (3, 'rojo')]
@@ -61,12 +63,12 @@ def mesh_from(nombre, recolor=None):
     esc = float(d['esc']); vv = vv * esc; vv[:, :2] -= 2 * O * esc; faces = inv.reshape(-1, 4)
     V = vv.tolist(); F = faces.tolist(); M = mi.tolist()
     if zmin:
-        bv, bt = mesh_arrays(hexbase(bool(d['flat']))); n = len(V)
+        bv, bt = mesh_arrays(hexbase(bool(d['flat']), bool(d['ext']))); n = len(V)
         V += bv.tolist(); F += (bt + n).tolist(); M += [0] * len(bt)
     me = bpy.data.meshes.new(key); me.from_pydata(V, [], F)
     for c in cols: me.materials.append(mat(c))
     me.polygons.foreach_set('material_index', M); me.update()
-    if view == 'blend':
+    if view.startswith('blend'):
         import bmesh
         bm = bmesh.new(); bm.from_mesh(me)
         bmesh.ops.dissolve_limit(bm, angle_limit=.01, verts=bm.verts, edges=bm.edges, delimit={'MATERIAL'})
@@ -146,6 +148,82 @@ def tablero(c):
     B('ciudad', -2, 0, 5, 'naranja'); E(-2, 0, 0, 'naranja'); E(-2, 0, 5, 'naranja'); B('poblado', -2, 0, 1, 'naranja'); E(-2, 0, 1, 'naranja'); E(-2, 0, 4, 'naranja')
 
 
+def tablero56(c):
+    """30 terrenos en filas 3-4-5-6-5-4-3 y anillo de 22: 11 puertos y 11 de mar. Las losetas nuevas van repartidas"""
+    X = 'extension/'
+    bolsa = ['bosque'] * 4 + ['pradera'] * 4 + ['campo'] * 4 + ['montana'] * 3 + ['colinas'] * 3 + ['desierto'] + \
+        [X + n for n, k in (('bosque_cabana', 2), ('pradera_corral', 2), ('campo_granero', 2), ('montana_picos', 2), ('colinas_cantera', 2), ('desierto_ruinas', 1)) for _ in range(k)]
+    fichas = [2, 12] + [n for n in (3, 4, 5, 6, 8, 9, 10, 11) for _ in range(2)] + [-n for n in (2, 3, 4, 5, 6, 8, 9, 10, 11, 12)]     # negativas = ampliacion
+    D = [(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)]
+    celdas = [(q, r) for r in range(-3, 4) for q in range(-3 + max(0, -r), 3 - max(0, r))]
+    pos = {(q, r): (axial(q, r)[0] + PASO / 2, axial(q, r)[1]) for q in range(-6, 7) for r in range(-6, 7)}
+    vec = lambda p: [(p[0] + a, p[1] + b) for a, b in D]
+    fam = lambda t: t.split('/')[-1].split('_')[0]
+    for sem in range(20000):                               # sin terrenos iguales juntos de mas, sin 6 y 8 vecinos ni numeros repetidos vecinos
+        rg = random.Random(sem); b = bolsa[:]; rg.shuffle(b); T = dict(zip(celdas, b))
+        if any(fam(T[p]) == 'desierto' for p in celdas if sum(v in T for v in vec(p)) < 6): continue
+        if sum(fam(T[p]) == fam(T[v]) for p in celdas for v in vec(p) if v in T) > 6: continue
+        break
+    else: raise SystemExit('sin reparto valido')
+    con = [p for p in celdas if fam(T[p]) != 'desierto']; malos = ({6, 8}, {2, 12}); N = {}
+    def numera(k, quedan):
+        if k == len(con): return True
+        for n in rg.sample(quedan, len(quedan)):
+            if any(abs(N[v]) == abs(n) or {abs(N[v]), abs(n)} in malos for v in vec(con[k]) if v in N): continue
+            N[con[k]] = n; r = quedan[:]; r.remove(n)
+            if numera(k + 1, r): return True
+            del N[con[k]]
+        return False
+    assert numera(0, fichas)
+    for p in celdas:
+        x, y = pos[p]; a = rg.choice((0, 0, 0, 60, -60)); put(c, T[p], x, y, 0, a)
+        if p in N: put(c, f'{X if N[p] < 0 else ""}ficha_{abs(N[p])}', x + 14 * math.sin(math.radians(a)), y - 14 * math.cos(math.radians(a)), BASE)
+    # anillo en orden de giro
+    mar = sorted({v for p in celdas for v in vec(p)} - set(celdas), key=lambda p: math.atan2(pos[p][1], pos[p][0]))
+    assert len(celdas) == 30 and len(mar) == 22
+    puertos = ['general', 'trigo', 'general', X + 'puerto_lana', 'mineral', 'general', 'ladrillo', X + 'puerto_general', 'madera', 'general', 'lana']
+    ops = []
+    for p in mar[::2]:
+        x, y = pos[p]; o = []
+        for v in vec(p):
+            if v in T:
+                a = math.atan2(pos[v][1] - y, pos[v][0] - x)
+                o.append((math.degrees(a), {(round(x + R * math.cos(a + s * math.pi / 6)), round(y + R * math.sin(a + s * math.pi / 6))) for s in (-1, 1)}))
+        ops.append(o)
+    def elige(k, usados):                                  # cada puerto toca dos vertices que no comparte con otro
+        if k == len(ops): return []
+        for a, vs in ops[k]:
+            if any(math.dist(u, w) < 6 for u in vs for w in usados): continue
+            r = elige(k + 1, usados | vs)
+            if r is not None: return [a] + r
+    giros = elige(0, frozenset()); assert giros
+    for p, n, a in zip(mar[::2], puertos, giros): put(c, n if '/' in n else 'puerto_' + n, *pos[p], 0, a - 90)
+    agua = ['mar', 'mar_ballena', X + 'mar_faro', 'mar', 'mar', 'mar_ballena', 'mar', X + 'mar_naufragio', 'mar', 'mar_ballena', 'mar']
+    agua = agua[5:] + agua[:5]
+    for k, (p, n) in enumerate(zip(mar[1::2], agua)): put(c, n, *pos[p], 0, 30 if n[-4:] in ('faro', 'agio') else 30 + 60 * (0, 3, 1, 5, 2, 4)[k % 6])
+    # seis jugadores: caminos, casas y torres respetando la regla de distancia
+    s = PASO / 3 ** .5; clave = lambda x, y: (round(x / 4), round(y / 4)); V, E = {}, {}
+    for p in celdas:
+        vs = [(pos[p][0] + s * math.cos(math.radians(30 + 60 * k)), pos[p][1] + s * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+        for v in vs: V.setdefault(clave(*v), v)
+        for k in range(6): E[frozenset((clave(*vs[k]), clave(*vs[(k + 1) % 6])))] = 1
+    vecinos = {v: [next(iter(e - {v})) for e in E if v in e] for v in V}; casas, pasos = {}, set()
+    libre = lambda v: v not in casas and all(w not in casas for w in vecinos[v])
+    col6 = [*JUG.values(), *JUG_EXT.values()]
+    for vuelta in range(2):
+        for j, h in enumerate(col6):
+            a = 2 * math.pi * (j / 6 + vuelta * .42) + .3; rad = (150, 95)[vuelta]
+            v = min((v for v in V if libre(v)), key=lambda v: math.dist(V[v], (rad * math.cos(a), rad * math.sin(a))))
+            casas[v] = 1; put(c, X * (j > 3) + ('ciudad' if vuelta == j % 2 else 'poblado'), *V[v], BASE, (0, 60, 120)[j % 3], h); u = v
+            for paso in range(4):
+                op = [w for w in vecinos[u] if frozenset((u, w)) not in pasos and (w not in casas)]
+                if not op: break
+                w = rg.choice(op); pasos.add(frozenset((u, w))); (x0, y0), (x1, y1) = V[u], V[w]
+                put(c, X * (j > 3) + 'camino', (x0 + x1) / 2, (y0 + y1) / 2, BASE, math.degrees(math.atan2(y1 - y0, x1 - x0)), h); u = w
+            if libre(u) and u != v: casas[u] = 1; put(c, X * (j > 3) + 'poblado', *V[u], BASE, 0, h)
+    todos = set(celdas) | set(mar); unidos = sum(v in todos for p in todos for v in vec(p)); print('losetas', len(todos), 'imanes', unidos * 2, 'llenando todo', len(todos) * 12)
+
+
 def muestrario(c):
     L = [['bosque', 'pradera', 'campo', 'montana'], ['colinas', 'desierto', 'mar', 'mar_ballena'], ['puerto_general', 'puerto_trigo', 'puerto_ladrillo', 'puerto_mineral']]
     for f, row in enumerate(L):
@@ -182,6 +260,11 @@ def camara(loc, target, lens, fstop=None):
 w = bpy.data.worlds.new('Mundo'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .74, .95, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .42
 if view != 'blend' or True: suelo()
+if view in ('tablero56', 'cerca56', 'blend56'):
+    tablero56(col('Tablero'))
+    luz('Sol', (-620, -320, 860), (0, 0, 0), 1.8e7, 280, (1, .9, .76)); luz('Relleno', (760, -640, 600), (0, 0, 0), 7.5e6, 850, (.75, .86, 1))
+    if view != 'cerca56': camara((0, -830, 800), (0, -30, 0), 50)
+    else: camara((-150, -420, 210), (-10, -40, 8), 50, 0.05)
 if view in ('tablero', 'cerca', 'blend', 'arriba', 'giro'):
     tablero(col('Tablero'))
     luz('Sol', (-520, -260, 720), (0, 0, 0), 1.25e7, 240, (1, .9, .76)); luz('Relleno', (600, -500, 500), (0, 0, 0), 5e6, 700, (.75, .86, 1))
@@ -200,7 +283,7 @@ if view.startswith('loseta:'):
     ns = view[7:].split(','); n = len(ns)
     for k, t in enumerate(ns): put(c, t, (k % 3 - (min(n, 3) - 1) / 2) * 96, -(k // 3) * 108 + (54 if n > 3 else 0))
     luz('Sol', (-300, -160, 420), (0, 0, 0), 3.6e6, 110, (1, .92, .8)); luz('Relleno', (400, -400, 300), (0, 0, 0), 1.2e6, 400, (.75, .86, 1))
-    camara((0, -330, 330) if n > 3 else (0, -240, 200), (0, -2, 4), 50 if n > 3 else 42)
+    camara((0, -330, 330) if n > 3 else (0, -240, 200), (0, -2, 4), 50 if n > 3 else float(os.environ.get('LENTE', 42)))
 def imanes(c, x, y, rot, flat, sal=0, solo=None):
     """discos en los huecos; sal = cuanto asoman (vista explotada)"""
     me = bpy.data.meshes.get('Iman')
@@ -241,6 +324,27 @@ if view == 'figuras':
     put(c, 'ladron', 74, 8, 0, -14)
     for k, n in enumerate((3, 6, 8, 11, 12)): put(c, f'ficha_{n}', -52 + k * 28, -34)
     luz('Sol', (-200, -120, 300), (0, 0, 0), 2.2e6, 90, (1, .92, .8)); luz('Relleno', (300, -300, 200), (0, 0, 0), 7e5, 300, (.75, .86, 1)); camara((0, -190, 130), (2, -6, 6), 42)
+if view == 'figuras56':
+    c = col('Figuras'); X = 'extension/'
+    for k, (j, h) in enumerate(JUG_EXT.items()):
+        x = -34 + k * 62
+        put(c, X + 'ciudad', x + 10, 16, 0, -12, h); put(c, X + 'poblado', x - 13, 10, 0, 16, h); put(c, X + 'camino', x - 2, -9, 0, 4, h)
+    for k, n in enumerate((2, 6, 8, 12)): put(c, f'{X}ficha_{n}', -44 + k * 29, -34)
+    luz('Sol', (-200, -120, 300), (0, 0, 0), 2.2e6, 90, (1, .92, .8)); luz('Relleno', (300, -300, 200), (0, 0, 0), 7e5, 300, (.75, .86, 1)); camara((0, -170, 120), (0, -8, 6), 48)
+if view.startswith('carta:'):                               # ilustracion con fondo transparente para las cartas
+    c = col('Carta'); bpy.data.objects['Mesa'].hide_render = True; sc.render.film_transparent = True
+    if view[6:] == 'caminos':
+        for k in range(2): put(c, 'extension/camino', -9 + 19 * k, -5 + 11 * k, 0, 28, 'verde_j')
+        camara((0, -95, 80), (0, -1, 1), 62)
+    else: put(c, view[6:], 0, 0); camara((0, -250, 205), (0, 0, 9), 88)
+    luz('Sol', (-300, -160, 420), (0, 0, 0), 3.6e6, 110, (1, .92, .8)); luz('Relleno', (400, -400, 300), (0, 0, 0), 1.6e6, 400, (.75, .86, 1))
+if view == 'reverso':                                       # marca 5-6 por debajo
+    c = col('Reverso'); o = put(c, 'extension/pradera_corral', -48, 0, 40); o.rotation_euler = (math.pi, 0, 0)
+    for k, n in enumerate((6, 10)): o = put(c, f'extension/ficha_{n}', 12 + 27 * k, 0, 4); o.rotation_euler = (math.pi, 0, 0)
+    luz('Sol', (-200, -120, 300), (0, 0, 0), 2.2e6, 60, (1, .92, .8)); camara((0, -60, 300), (0, 0, 0), 60)
+if view == 'blend56':
+    c = col('Piezas_para_editar')
+    for k, t in enumerate(EXTENSION): put(c, 'extension/' + t, 520 + (k % 6) * 105, 260 - (k // 6) * 110)
 if view == 'blend':
     c = col('Piezas_para_editar')
     for k, t in enumerate([*CATALOGO, 'ladron']): put(c, t, 420 + (k % 6) * 105, 260 - (k // 6) * 110)
@@ -252,7 +356,7 @@ sc.render.resolution_x, sc.render.resolution_y = W, H; sc.view_settings.view_tra
 if os.environ.get('BORDE'):                                # solo un recorte: x0,x1,y0,y1 en fraccion, y hacia arriba
     r = sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ['BORDE'].split(','))
 sc.render.filepath = salida; sc.render.image_settings.file_format = 'PNG'
-if view == 'blend': bpy.ops.wm.save_as_mainfile(filepath=salida, compress=True)
+if view.startswith('blend'): bpy.ops.wm.save_as_mainfile(filepath=salida, compress=True)
 elif view == 'giro':
     n = int(os.environ.get('CUADROS', 48)); sc.render.use_persistent_data = True; sc.render.image_settings.color_mode = 'RGBA'; os.makedirs(salida, exist_ok=True)
     for k in range(n):
