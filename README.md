@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="renders/banner.png" alt="Catan Voxel" width="100%">
+<img src="renders/banner.jpg" alt="Catan Voxel" width="100%">
 
 # Catan Voxel
 
@@ -38,11 +38,11 @@ Designed for single-color printers. No supports.
 
 ## Gallery
 
-<img src="renders/5_detalle.png" alt="Close-up of the board" width="100%">
+<img src="renders/5_detalle.jpg" alt="Close-up of the board" width="100%">
 
 | House, tower, roads and robber | Harbors with raised icons |
 |:---:|:---:|
-| <img src="renders/3_casa_torre_ladron.png" alt="House, tower, roads and robber"> | <img src="renders/6_puertos.png" alt="Harbors"> |
+| <img src="renders/3_casa_torre_ladron.jpg" alt="House, tower, roads and robber"> | <img src="renders/6_puertos.jpg" alt="Harbors"> |
 
 <sub>These are Blender renders of the same models you print.</sub>
 
@@ -61,7 +61,7 @@ Designed for single-color printers. No supports.
 
 ## What's in the box
 
-<img src="renders/7_terrenos.png" alt="The 6 terrains: forest, pasture, fields, mountains, hills and desert" width="100%">
+<img src="renders/7_terrenos.jpg" alt="The 6 terrains: forest, pasture, fields, mountains, hills and desert" width="100%">
 
 | Group | Pieces | Count |
 |---|---|:---:|
@@ -113,14 +113,14 @@ File names are in Spanish. Time and weight are per piece. Heights are where you 
 
 | With filament swaps | One color per piece |
 |:---:|:---:|
-| <img src="renders/1_tablero_con_cambios_de_filamento.png" alt="Board with filament swaps"> | <img src="renders/2_tablero_un_color_por_pieza.png" alt="Board with one color per piece"> |
+| <img src="renders/1_tablero_con_cambios_de_filamento.jpg" alt="Board with filament swaps"> | <img src="renders/2_tablero_un_color_por_pieza.jpg" alt="Board with one color per piece"> |
 | Pause at a set height and change the spool | Just hit print |
 
 Print several copies of the same tile on one bed and a single swap covers them all.
 
 ## Magnets
 
-<img src="renders/8_imanes.png" alt="Tiles with their magnets and the + and - marks underneath" width="100%">
+<img src="renders/8_imanes.jpg" alt="Tiles with their magnets and the + and - marks underneath" width="100%">
 
 - **5 x 2 mm** neodymium discs, 2 per side of each tile.
 - You need **360**, or 444 if you also fill the outer edge of the board.
@@ -143,7 +143,7 @@ Print several copies of the same tile on one bed and a single swap covers them a
 
 ## The robber
 
-<img src="renders/4_ladron.png" alt="Robber with a raised arm and an axe" width="100%">
+<img src="renders/4_ladron.jpg" alt="Robber with a raised arm and an axe" width="100%">
 
 `ladron.stl` holds all 4 parts, laid flat on the same bed. Use a drop of glue on each joint:
 
@@ -213,6 +213,10 @@ scripts/                    the code that builds everything
 - [x] Fit between pieces and magnet polarity
 - [x] Test slicing in PrusaSlicer
 - [ ] First real print
+
+## License
+
+[MIT](LICENSE). It covers the models and code in this repo, not the CATAN or Minecraft names and trademarks.
 
 ## Disclaimer
 
