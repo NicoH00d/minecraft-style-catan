@@ -62,7 +62,7 @@ Base game, 5-6 player extension and Cities & Knights. Designed for single-color 
    | Cities & Knights | 3 to 4 | Base game + [Cities & Knights](cities-and-knights/catan_voxel_ciudades_y_caballeros_impresion.zip) |
    | Cities & Knights | 5 to 6 | All three + [Cities & Knights 5-6](cities-and-knights-5-6/catan_voxel_ciudades_y_caballeros_5-6_impresion.zip) |
 
-   Printing more than one? The [printing guide](PRINTING_GUIDE.md) puts all four on 29 plates instead of 47, with nothing printed twice.
+   Printing more than one? The [printing guide](PRINTING_GUIDE.md) puts all four on 29 plates instead of 47, with nothing printed twice. Each plate is a file ready to slice.
 
 2. **Open** the `.stl` files in your slicer (Cura, PrusaSlicer, Bambu Studio or any other).
 3. **Print** with these settings:
@@ -327,6 +327,12 @@ Check that everything prints (thin walls, overhangs, loose islands, bed contact)
 python scripts/auditar.py
 ```
 
+Rebuild the 29 plates of the printing guide:
+
+```bash
+python scripts/camas.py
+```
+
 And take your own pictures:
 
 ```bash
@@ -349,9 +355,11 @@ flowchart LR
     A --> E["verificar.py"]
     C --> F["Your slicer"]
     C --> I["auditar.py"]
+    C --> K["camas.py"]
     D --> G["Renders and .blend"]
     E --> H["Fit and magnets"]
     I --> J["Printability"]
+    K --> L["plates/"]
 ```
 
 | I want to change... | Where |
@@ -362,6 +370,7 @@ flowchart LR
 | Knights, helmets and the merchant | `scripts/caballeros.py` |
 | Walls, metropolises, barbarians, boards and dice | `scripts/ciudades.py` |
 | Cameras and lights | `scripts/blender_escena.py` |
+| What goes on each plate | `scripts/camas.py` |
 | Cards and cost tables | `extension/cartas/cartas.html` and `cities-and-knights/cartas/cartas.html` |
 
 <details>
@@ -371,6 +380,8 @@ flowchart LR
 
 ```
 PRINTING_GUIDE.md                  all four sets on the fewest plates
+plates/                            the 29 plates, ready to slice
+  catan_voxel_camas.zip            all of them in one download
 basegame/                          3 to 4 players
   catan_voxel_impresion.zip        all STLs plus the print guide
   catan_voxel.blend                board and pieces to view or edit in Blender
@@ -403,7 +414,7 @@ scripts/                           the code that builds everything
 - [x] Every piece fits on every tile, with at least 0.4 mm to spare
 - [x] Magnet polarity
 - [x] No supports, loose islands or walls thinner than 0.75 mm
-- [x] Test slicing in PrusaSlicer
+- [x] Test slicing in Bambu Studio, OrcaSlicer and PrusaSlicer
 - [ ] First real print
 
 ## License
