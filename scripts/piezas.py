@@ -48,6 +48,7 @@ class Vox:
     def __init__(s, *colors, flat=False, hexbase=True):
         s.g = np.zeros((N, N, NZ), np.uint8)
         s.colors, s.flat, s.hexbase, s.fino, s.ext = list(colors), flat, hexbase, False, False
+        s.z0, s.talla = 0, None      # z0: por debajo de esa altura no se recortan voladizos (techos que salen en puente). talla: corte en la cuadricula final
         m = np.ones((48, 48), bool)
         for dx in (-1, 1):
             for dy in (-1, 1):
@@ -120,7 +121,8 @@ class Vox:
         # losetas: 1 mm pasa a 0.5. figuras: modeladas en 0.5 mm pasan a 0.25, menos que el ancho de linea
         s.esc = .25 if s.fino else .5
         f = s.g.repeat(2, 0).repeat(2, 1).repeat(2, 2)
-        s.f = autosoporte(f, BASE if s.hexbase else 0)
+        if s.talla: s.talla(f)
+        s.f = autosoporte(f, BASE if s.hexbase else s.z0)
         return s
 
 
@@ -346,7 +348,7 @@ def montana():
     h = np.maximum.reduce([cone(2, 18, 45, 2.15), cone(-19, 10, 27, 1.9), cone(22, 8, 23, 1.8), cone(-10, 26, 32, 2.1), cone(25, -10, 11, 1.4), cone(-26, -8, 13, 1.5)])
     h = h + (n - .5) * 13 + (n2 - .5) * 4
     h = np.maximum(2, 2 * np.round(h / 2))
-    h[sock_dist() < 14] = 2
+    h[sock_dist() < 15.5] = 2
     v.land(h, 'piedra')
     # vetas oscuras y nieve
     nz3 = ndi.zoom(np.random.default_rng(2).random((14, 14, 12)), (48 / 14, 48 / 14, 32 / 12), order=1) > .62
@@ -379,6 +381,16 @@ def montana():
     return v
 
 
+def estratos(v):
+    """franjas de la mesa de arcilla en relieve: ranuras de medio milimetro en la cara de la roca, para que se vean en un solo color"""
+    H = v.h.repeat(4, 0).repeat(4, 1); roca = v.g.copy()
+    def talla(f):
+        for z in range(3, int(H.max()) - 2, 2):                      # dos franjas por escalon de 4 mm: una de 1 mm y otra de 0.5
+            for q in range(2 * (BASE + z), 2 * (BASE + z) + (2 if z % 4 == 3 else 1)):
+                L = f[:, :, q] > 0; quita = L & (H > z + 1) & ~ndi.binary_erosion(L) & (roca[:, :, q // 2].repeat(2, 0).repeat(2, 1) > 0); f[:, :, q][quita] = 0
+    v.talla = talla
+
+
 def colinas():
     v = Vox('arcilla', 'naranja', 'arena', 'cafe')
     n = noise(41, 6); n2 = noise(17, 8)
@@ -394,7 +406,7 @@ def colinas():
              'naranja', 'naranja', 'arcilla', 'arcilla', 'arcilla', 'arcilla', 'arena', 'arena', 'naranja', 'naranja', 'arcilla', 'arcilla', 'arena', 'arena', 'naranja', 'naranja', 'naranja', 'naranja']
     for k, b in enumerate(bands):
         L = v.g[:, :, BASE + k]; L[L > 0] = v.c(b)
-    v.socket()
+    v.socket(); estratos(v)
     # horno de ladrillo
     z = BASE + 6
     v.box(13, 7, z, 10, 9, 8, 'arcilla')
@@ -594,7 +606,7 @@ def montana_picos():
         return H - s * d
     h = np.maximum.reduce([cone(-14, 14, 42, 2.2), cone(15, 19, 38, 2.25), cone(0, 26, 24, 1.9), cone(-27, -4, 15, 1.5), cone(-20, -20, 9, 1.4)])
     h = np.maximum(2, 2 * np.round((h + (n - .5) * 12 + (n2 - .5) * 4) / 2))
-    h[sock_dist() < 14] = 2
+    h[sock_dist() < 15.5] = 2
     h[(CX > 15) & (CX < 31) & (CYY > -14) & (CYY < 3)] = 4
     v.land(h, 'piedra')
     v.socket()
@@ -623,7 +635,7 @@ def colinas_cantera():
     h = np.where(h < 4, 2, 4 * np.round(h / 4) + 2)
     h[sock_dist() < 15.5] = 2
     h[(CX > 9) & (CX < 28) & (CYY > -8) & (CYY < 8)] = 2
-    v.land(h, 'naranja'); v.socket()
+    v.land(h, 'naranja'); v.socket(); estratos(v)
     z = BASE + 2
     # escalera tallada en la cantera
     for k in range(9): v.box(-6, 14 + 2 * k, z, 6, 2, 2 * k + 2, 'naranja'); v.box(-6, 14 + 2 * k, z + 2 * k + 2, 6, 2, 30, None)
@@ -790,23 +802,33 @@ def P(*c):
     return Vox(*c, hexbase=False)
 
 
-def camino(col='rojo'):
-    v = P(col); L, W = 27, 7
-    v.box(-13, -3, 0, L, W, 3, col)
-    for k in range(0, L, 3): v.box(-13 + k, -2, 3, 2, W - 2, 1, col)
-    for y in (-3, 3):
-        v.box(-13, y, 3, L, 1, 2, col)
-        for k in (0, 1, 13, 25, 26): v.box(-13 + k, y, 5, 1, 1, 1, col)
-        for k in range(4, 24, 5): v.box(-13 + k, y, 4, 2, 1, 1, None) if k != 14 - 1 else None
-    return v
-
-
 def F(*c):
     """figura en unidades de 0.5 mm. El primer color es el del jugador"""
     v = P(*c); v.fino = True; return v
 
 
 RP = 18.45      # radio de la loma del poblado: 9.2 mm, cabe entre los caminos con cualquier giro. Un bloque = 1 mm = 2 unidades
+ALZA = 6        # 3 mm de base bajo camino, poblado y ciudad: los saca por encima del trigo y el pasto de las losetas
+
+
+def sube(v, dz=ALZA):
+    """levanta todo lo construido y deja libre la parte de abajo para la base"""
+    v.g[:, :, dz:] = v.g[:, :, :-dz].copy(); v.g[:, :, :dz] = 0
+
+
+def camino(col='rojo'):
+    """puente de bloques: 26 x 7 mm y 9 de alto, con arcos a los lados, tablones y barandal"""
+    v = F(col); L, W, D = 52, 14, 6 + ALZA
+    v.box(-26, -7, 0, L, W, D, col)
+    for x in (-20, 4):                                                                           # dos arcos hundidos 1 mm por lado
+        for k, h in ((0, 6), (2, 8), (4, 10)):
+            for y in (-7, 5): v.box(x + k, y, 0, 16 - 2 * k, 2, h, None)
+    for k in range(0, L, 6): v.box(-26 + k, -5, D, 4, 10, 2, col)                                 # tablones de 2 mm
+    for y in (-7, 5):
+        v.box(-26, y, D, L, 2, 4, col)
+        for x in (-26, -14, -1, 12, 24): v.box(x, y, D + 4, 2, 2, 2, col)                         # postes
+        for x in (-21, -7, 3, 17): v.box(x, y, D + 2, 4, 2, 2, None)
+    return v
 
 
 def circulo(r, paso=2):
@@ -884,7 +906,28 @@ def poblado(col='rojo'):
     # arbol
     x, y = 7, 7
     v.box(x + 2, y + 2, 4, 2, 2, 6, 'tierra'); v.box(x, y, 9, 6, 6, 5, col); v.box(x + 1, y + 1, 14, 4, 4, 2, col)
+    # base: la loma baja 3 bloques mas y la orilla libre queda en terrazas
+    sube(v); v.g[m, 0:ALZA] = G
+    orilla = m & ~ndi.binary_erosion(m, np.ones((5, 5), bool)); obra = ((v.g[:, :, ALZA:] > 0) & (v.g[:, :, ALZA:] != G)).any(2)
+    obra = ndi.binary_dilation(obra, np.ones((3, 3), bool)); t = noise(9, 3)[::1, ::1].repeat(2, 0).repeat(2, 1)
+    for k, z in ((.38, 6), (.55, 4), (.7, 2)): v.g[orilla & ~obra & (t > k), z:] = 0
     return v
+
+
+ALZA_C, PIE = 5, 8.35  # la ciudad sube 2.5 mm (con 3 ya pide borde de adherencia) sobre un pie de 8.35 mm de radio, que entra en la muralla
+
+
+def planta():
+    """contorno de la ciudad, puerta incluida: cabe en un circulo de 9.2 mm"""
+    m = np.zeros((N, N), bool)
+    for x, y, a, b in ((-8, -16, 16, 32), (-16, -8, 32, 16), (-13, -13, 26, 26), (-5, -17, 10, 5)): m[x + O:x + O + a, y + O:y + O + b] = True
+    return m
+
+
+def disco(r):
+    """mascara redonda en la cuadricula de 0.25 mm de las figuras, para usar en talla: ninguna esquina pasa de r mm"""
+    a = np.abs(np.arange(2 * N) - N + .5) * .25 + .125; x, y = np.meshgrid(a, a, indexing='ij')
+    return np.hypot(x, y) <= r
 
 
 def ciudad(col='rojo'):
@@ -914,6 +957,10 @@ def ciudad(col='rojo'):
     torre_mayor(v, -12, 2, 11, 36, 'piedra')
     # puerta
     v.box(-5, -17, 0, 10, 5, 12, 'piedra'); almenas(v, -5, -17, 12, 10, 5, 2, 'piedra'); v.box(-2, -17, 2, 4, 3, 6, None); v.box(-1, -17, 8, 2, 3, 1, None)
+    # base de roca: solo las puntas quedan al aire, a 45 grados, para que el pie entre en la muralla de Ciudades y Caballeros
+    sube(v, ALZA_C); v.g[planta(), 0:ALZA_C] = v.c('piedra')
+    def talla(f): f[~disco(PIE), 0:2 * ALZA_C] = 0
+    v.talla = talla
     return v
 
 
@@ -964,6 +1011,9 @@ JUEGOS = {'basegame': CATALOGO, 'extension': EXTENSION}
 
 
 def crear(nombre, juego='basegame'):
+    """Vox terminado, o un solido de manifold3d si la figura es de prismas"""
     f, a, _ = JUEGOS[juego][nombre]
-    v = f(*a); v.ext = juego == 'extension'
+    v = f(*a)
+    if not isinstance(v, Vox): return v
+    v.ext = juego == 'extension'
     return v.finish()

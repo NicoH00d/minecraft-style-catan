@@ -1,11 +1,11 @@
-"""Genera voxels, revisa voladizos y exporta los STL de cada juego a basegame/ y extension/.
-Uso: python generar.py [--export] [basegame|extension] [nombres]"""
+"""Genera voxels, revisa voladizos y exporta los STL de cada juego a su carpeta.
+Uso: python generar.py [--export] [basegame|extension|cities-and-knights|cities-and-knights-5-6] [nombres]"""
 import sys, os, zipfile, time
 import numpy as np, manifold3d as m3
 from multiprocessing import Pool
 from scipy import ndimage as ndi
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from piezas import *
+from ciudades import *
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -110,10 +110,14 @@ def cerrada(T):
 def run(a):
     juego, nombre, export = a; t0 = time.time(); D = f'{OUT}/{juego}'
     v = crear(nombre, juego)
+    if isinstance(v, m3.Manifold):                            # figura de prismas: no usa voxels
+        b = v.bounding_box(); msg = f'{juego:22s} {nombre:20s} alto {b[5]:4.1f} mm  prismas lisos'
+        if export: _, T = stl(f'{D}/stl/{nombre}.stl', v); msg += f'  tris {len(T)}  cerrada {cerrada(T)}  cuerpos {len(v.decompose())}  vol {v.volume()/1000:.1f} cm3'
+        return msg + f'  ({time.time()-t0:.1f}s)'
     np.savez_compressed(f'{D}/.voxels/{nombre}.npz', g=v.f, colors=np.array(v.colors), flat=v.flat, hexbase=v.hexbase, esc=v.esc, ext=v.ext)
     worst, isl = voladizos(v.f, 2 * BASE if v.hexbase else 0)
     top = (np.nonzero(v.f.any((0, 1)))[0].max() + 1) * v.esc
-    msg = f'{juego[:4]} {nombre:16s} alto {top:4.1f} mm  voladizo max {worst * v.esc} mm  islas {isl}'
+    msg = f'{juego:22s} {nombre:20s} alto {top:4.1f} mm  voladizo max {worst * v.esc} mm  islas {isl}'
     if export:
         full = solid(v.f > 0, v.esc)
         if v.hexbase: full = full + hexbase(v.flat, v.ext)
@@ -139,6 +143,6 @@ if __name__ == '__main__':
     if exp and 'basegame' in juegos and (not sel or 'ladron' in sel):     # prismas lisos, no usa voxels
         import ladron
         k = ladron.cama(); _, T = stl(f'{OUT}/basegame/stl/ladron.stl', k)
-        print(f'base ladron           partes {len(k.decompose())}  cerrada {cerrada(T)}  vol {k.volume() / 1000:.1f} cm3', flush=True)
+        print(f'{"basegame":22s} {"ladron":20s} partes {len(k.decompose())}  cerrada {cerrada(T)}  vol {k.volume() / 1000:.1f} cm3', flush=True)
     with Pool(4) as p:
         for m in p.imap(run, [(j, n, exp) for j in juegos for n in JUEGOS[j] if not sel or n in sel]): print(m, flush=True)

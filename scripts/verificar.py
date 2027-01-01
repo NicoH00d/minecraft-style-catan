@@ -1,13 +1,26 @@
-"""Encaje: caminos en los 6 lados, ciudades en los 6 vertices, ficha y ladron en el hueco. Uso: python verificar.py [basegame|extension]"""
+"""Encaje de todas las piezas sobre todas las losetas, en todos los giros. Uso: python verificar.py [basegame] [extension] [cities]
+Sin argumentos revisa todo. Cada numero es el volumen de choque en mm3: 0 = cabe.
+holgura = la menor distancia en mm entre el terreno y lo que se le pone encima (camino, poblado, ciudad, muralla con metropolis y caballeros)"""
 import numpy as np, manifold3d as m3, sys
 from multiprocessing import Pool
 from generar import *
-G = 79 / 2; L = 79 / 3 ** .5
-import functools, ladron as LAD
+import functools, ladron as LAD, caballeros as CAB
+L = 79 / 3 ** .5; G = 79 / 2; CC = 'cities-and-knights'
+TORRE = (-3.25, 3.75, 19 + ALZA_C / 2)                              # donde se encaja la metropolis en la ciudad
+
+
 @functools.lru_cache(None)
 def pieza(n, juego='basegame'):
     if n == 'ladron': return LAD.armado()
-    v = crear(n, juego); m = solid(v.f > 0, v.esc); return m + hexbase(v.flat, v.ext) if v.hexbase else m
+    if n == 'activo': return m3.Manifold.batch_boolean([CAB.caballero_activo(k) for k in (1, 2, 3)], m3.OpType.Add)      # los tres niveles juntos, con yelmo
+    if n == 'metropolis':                              # ciudad sobre muralla con los tres remates a la vez
+        c = pieza('ciudad') + m3.Manifold.batch_boolean([pieza('metropolis_' + k, CC).translate(TORRE) for k in ('comercio', 'politica', 'ciencia')], m3.OpType.Add)
+        return c.translate((0, 0, MURO / 2)) + pieza('muralla', CC)
+    v = crear(n, juego)
+    if isinstance(v, m3.Manifold): return v
+    m = solid(v.f > 0, v.esc); return m + hexbase(v.flat, v.ext) if v.hexbase else m
+
+
 def imanes():
     """en cada giro relativo: el iman cabe, queda alineado con el del vecino y con polo opuesto"""
     def pos(flat, giro, cx, cy):
@@ -28,22 +41,57 @@ def imanes():
         ok &= max((b ^ im.translate((AP - IMAN_H, s * IMAN_X, IMAN_Z)).rotate((0, 0, a))).volume() for a in lados(f) for s in (1, -1)) < 1e-6
         ok &= b.genus() == 0 and len(b.decompose()) == 1
     return f'imanes: {par} parejas probadas, alineadas y con polo opuesto, caben en el hueco: {ok}. separacion {79 - 2 * AP:.1f} mm'
+
+
+def choque(a, b): return (a ^ b).volume()
+
+
 def chk(a):
-    juego, n = a; t = pieza(n, juego); f = crear(n, juego).flat; r = []
-    road, city, tok, rob = pieza('camino'), pieza('ciudad'), pieza('ficha_10'), pieza('ladron')
-    a0 = 90 if f else 0
-    r.append(max((t ^ road.rotate((0, 0, 90)).translate((G, 0, BASE)).rotate((0, 0, 60 * k + a0))).volume() for k in range(6)))
-    r.append(max((t ^ city.rotate((0, 0, q)).translate((L, 0, BASE)).rotate((0, 0, 60 * k + 30 + a0))).volume() for k in range(6) for q in (0, 45, 90, 200)))
+    """una loseta contra todo lo que se le puede poner encima"""
+    juego, n = a; t = pieza(n, juego); f = crear(n, juego).flat; a0 = 90 if f else 0; r = {}; alto = t.trim_by_plane((0, 0, 1), BASE + .05); hol = []      # alto = terreno sin la placa donde se apoyan las piezas
+    hol += [alto.min_gap(pieza('camino').rotate((0, 0, 90)).translate((G, 0, BASE)).rotate((0, 0, 60 * k + a0)), 5) for k in range(6)]
+    r['camino'] = max(choque(t, pieza('camino').rotate((0, 0, 90)).translate((G, 0, BASE)).rotate((0, 0, 60 * k + a0))) for k in range(6))
+    for p in ('poblado', 'ciudad', 'metropolis', 'activo'):
+        r[p] = max(choque(t, pieza(p).rotate((0, 0, q)).translate((L, 0, BASE)).rotate((0, 0, 60 * k + 30 + a0))) for k in range(6) for q in ((0, 45, 90, 200) if p != 'metropolis' else (0, 90, 180, 270)))
+        hol += [alto.min_gap(pieza(p).rotate((0, 0, 20)).translate((L, 0, BASE)).rotate((0, 0, 60 * k + 30 + a0)), 5) for k in range(6)]
+    r['holgura'] = f'{min(hol):.2f} mm'
     if not f:
-        r.append((t ^ tok.translate((0, CY, BASE))).volume()); r.append(max((t ^ rob.rotate((0, 0, q)).translate((0, CY, z))).volume() for q in range(-90, 91, 15) for z in (BASE, BASE + 4)))
-    r.append(max((t ^ pieza('poblado').rotate((0, 0, q)).translate((L, 0, BASE)).rotate((0, 0, 60 * k + 30 + a0))).volume() for k in range(6) for q in (0, 45, 90, 200)))
-    return f'{juego[:4]} {n}', [round(x, 3) for x in r]
+        r['ficha'] = choque(t, pieza('ficha_10').translate((0, CY, BASE)))
+        r['ladron'] = max(choque(t, pieza('ladron').rotate((0, 0, q)).translate((0, CY, z))) for q in range(-90, 91, 15) for z in (BASE, BASE + 4))
+        libres = [q for q in range(0, 360, 15) if choque(t, pieza('mercader', CC).rotate((0, 0, q)).translate((0, CY, BASE + 2))) < .01]
+        r['mercader'] = 0 if len(libres) >= 6 else 1; r['giros libres del mercader'] = f'{len(libres)}/24'
+    return f'{juego} {n}', r
+
+
+def cruces():
+    """todo lo que convive en un cruce: caminos de 9 mm contra cada pieza en 24 giros, y las piezas que se montan una en otra"""
+    out = []; road = pieza('camino'); x0, _, _, x1, _, alto = road.bounding_box(); hueco = (L - (x1 - x0)) / 2
+    for n in ('poblado', 'ciudad', 'metropolis', 'activo'):
+        m = pieza(n); v = np.asarray(m.to_mesh().vert_properties)[:, :3]; rad = np.hypot(v[:, 0], v[:, 1])[v[:, 2] <= alto].max()
+        out.append((f'camino contra {n}', max(choque(road.translate((L / 2, 0, 0)), m.rotate((0, 0, q))) for q in range(0, 360, 15)), f'holgura {hueco - rad:.2f} mm'))
+    c, mu = pieza('ciudad'), pieza('muralla', CC)
+    out.append(('ciudad en la muralla, en los 4 giros', max(choque(c.rotate((0, 0, q)).translate((0, 0, MURO / 2)), mu) for q in (0, 90, 180, 270)), ''))
+    for k in ('comercio', 'politica', 'ciencia'): out.append((f'metropolis_{k} en la torre', choque(c, pieza('metropolis_' + k, CC).translate(TORRE)), ''))
+    for k in (1, 2, 3): out.append((f'yelmo en caballero_{k}', choque(CAB.caballero(k), CAB.yelmo().translate((0, 0, CAB.ESC * k + 15.7))), ''))
+    me = pieza('mercader', CC)
+    for n in ('ficha_10', 'ficha_6', 'ficha_8'): out.append((f'mercader alrededor de {n}', max(choque(pieza(n), me.rotate((0, 0, q)).translate((0, 0, 2))) for q in range(0, 360, 15)), ''))
+    out.append(('mercader y ladron en la misma ficha', min(max(choque(pieza('ladron').rotate((0, 0, q)).translate((0, 0, 4)), me.rotate((0, 0, g)).translate((0, 0, 2))) for q in (-35, 0, 35)) for g in range(0, 360, 15)), ''))
+    fl, ba = pieza('flota_barbara', CC), pieza('barco_barbaro', CC)
+    out.append(('barco en las 8 casillas', max(choque(fl, ba.rotate((0, 0, 45 + 45 * k if k < 7 else 90)).translate((26 * np.cos(np.radians(-45 + 45 * k)), 26 * np.sin(np.radians(-45 + 45 * k)) - (k == 7), BASE + 4))) for k in range(8)), ''))
+    cu, mk = pieza('cuadro_mejoras', CC), pieza('marcador', CC)
+    out.append(('marcador en los 15 peldanos', max(choque(cu, mk.translate((*asiento(r, c), 2 + 2 * c))) for r in range(3) for c in range(1, 6)), ''))
+    q = list(LAD.partes().values()); out.append(('partes del ladron entre si', max(choque(a, b) for i, a in enumerate(q) for b in q[:i]), ''))
+    return out
+
+
 if __name__ == '__main__':
-    for n in ('camino', 'ciudad', 'poblado', 'ficha_10', 'ladron'): pieza(n)     # una sola vez, lo heredan los procesos
+    for n in ('camino', 'ciudad', 'poblado', 'ficha_10', 'ladron', 'activo', 'metropolis'): pieza(n)     # una sola vez, lo heredan los procesos
+    pieza('mercader', CC); pide = sys.argv[1:]; mal = 0
     with Pool(4) as p:
-        juegos = [j for j in JUEGOS if j in sys.argv] or list(JUEGOS)
-        for n, r in p.imap(chk, [(j, n) for j in juegos for n in JUEGOS[j] if crear(n, j).hexbase]): print(f'{n:22s} choque mm3 [camino, ciudad, (ficha, ladron), poblado] =', r, 'OK' if max(r) < .01 else 'REVISAR')
-    print(imanes()); road, city = pieza('camino'), pieza('ciudad')
-    q = list(LAD.partes().items())
-    print('partes del ladron entre si:', round(max((a ^ b).volume() for i, (_, a) in enumerate(q) for _, b in q[:i]), 4))
-    for n in ('ciudad', 'poblado'): m = pieza(n); print(f'camino/{n}:', round(max((road.translate((L / 2, 0, 0)) ^ m.rotate((0, 0, q))).volume() for q in range(0, 360, 15)), 4))
+        T = [(j, n) for j in ('basegame', 'extension') if not pide or j in pide for n in JUEGOS[j] if crear(n, j).hexbase]
+        for n, r in p.imap(chk, T):
+            ok = max(x for x in r.values() if not isinstance(x, str)) < .01; mal += not ok
+            print(f'{n:28s}', 'OK     ' if ok else 'REVISAR', {k: (round(x, 2) if not isinstance(x, str) else x) for k, x in r.items()}, flush=True)
+    if not pide or 'cities' in pide:
+        for n, x, nota in cruces(): mal += x > .01; print(f'{n:40s}', 'OK     ' if x < .01 else 'REVISAR', round(x, 3), nota)
+    print(imanes()); print('por revisar:', mal)

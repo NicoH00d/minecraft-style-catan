@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Cartas de Ciudades y Caballeros</title>
+<!-- Para cambiar algo: edita este archivo, abrelo en el navegador e imprime a PDF en tamano carta, sin margenes y con graficos de fondo.
+     cartas.html trae el juego de 3 y 4 jugadores; cartas.html#5-6 trae la ampliacion para 5 y 6 -->
+<style>
+@page{size:216mm 279mm;margin:0}
+*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"JetBrains Mono","DejaVu Sans Mono",monospace;color:#24262b}
+.hoja{width:216mm;height:279mm;position:relative;page-break-after:always;overflow:hidden}
+.hoja:last-child{page-break-after:auto}
+.pie{position:absolute;left:27mm;bottom:9mm;font-size:7pt;color:#777}
+.carta{position:absolute;width:54mm;height:80mm;padding:3.2mm;background:var(--c)}
+.dentro{width:100%;height:100%;background:#f4efe2;position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+ clip-path:polygon(0 2mm,1mm 2mm,1mm 1mm,2mm 1mm,2mm 0,calc(100% - 2mm) 0,calc(100% - 2mm) 1mm,calc(100% - 1mm) 1mm,calc(100% - 1mm) 2mm,100% 2mm,100% calc(100% - 2mm),calc(100% - 1mm) calc(100% - 2mm),calc(100% - 1mm) calc(100% - 1mm),calc(100% - 2mm) calc(100% - 1mm),calc(100% - 2mm) 100%,2mm 100%,2mm calc(100% - 1mm),1mm calc(100% - 1mm),1mm calc(100% - 2mm),0 calc(100% - 2mm))}
+svg{display:block}
+.carta h2{font-size:10.4pt;font-weight:800;margin-top:3.4mm;height:4.6mm;color:var(--c);white-space:nowrap;display:flex;align-items:center}.carta h2.largo{font-size:9pt}
+.arte{display:flex;align-items:center;justify-content:center;width:100%;height:28mm;background:var(--f);margin-top:2.6mm;flex:none}
+.carta p{font-size:7.7pt;line-height:1.38;padding:2.4mm 2.4mm 0;text-align:center;font-weight:500}
+.carta .rama{margin-top:auto;margin-bottom:2.6mm}
+.mer h2{font-size:13pt;margin-top:5mm}.mer .arte{height:38mm;margin-top:4mm}
+.rev{padding:0}
+.marca{position:absolute;background:#999}
+.ayuda{position:absolute;width:97mm;height:232mm;top:20mm;background:#7a2f2a;padding:3.4mm}
+.ayuda .dentro{align-items:stretch;padding:4.6mm 4.6mm 3.4mm;justify-content:space-between}
+.ayuda h2{font-size:10pt;font-weight:800;color:#7a2f2a;margin-bottom:1.1mm}
+.ayuda table{width:100%;border-collapse:collapse;font-size:6.9pt;line-height:1.34}
+.ayuda td{border-top:.3mm solid #d8cfb8;padding:.85mm 0;vertical-align:top}.ayuda td:first-child{font-weight:800;width:31mm;padding-right:1.5mm}
+.ayuda ol{font-size:6.9pt;line-height:1.38;padding-left:4.6mm}.ayuda li{margin-bottom:.5mm}
+.ayuda .ln{display:flex;gap:1.6mm;align-items:center}
+</style></head><body><script>
+const COL={k:'#24262b',w:'#ffffff',g:'#d9dde0',p:'#8d959c',e:'#5b626a',t:'#c79a5b',d:'#8a5a34',m:'#efe3c4',o:'#f0b429',y:'#ffdf70',r:'#b04a31',b:'#2f6fb3',a:'#7cc4ea',n:'#3f8f4f',l:'#8fcf5a',v:'#8b4bd8'};
+const ICO={ // dibujos propios de 16 x 16 cuadros
+alquimista:['................','.....kkkkkk.....','......kggk......','......kggk...a..','......kggk......','......kggk..a...','.....kggggk.....','....kggggggk....','....knnnnnnk....','...knnlnnnnnk...','..knnnnnnlnnnk..','..knlnnnnnnnnk..','..knnnnlnnnnnk..','...knnnnnnnnk...','....kkkkkkkk....','................'],
+grua:['................','..kkkkkkkkkkkk..','..kttttttttttk..','..kttkkkkkkkkk..','..kttktk...p....','..ktttk....p....','..kttk.....p....','..kttk.....p....','..kttk...kkkkk..','..kttk...kggpk..','..kttk...kgppk..','..kttk...kpppk..','.kkttkk..kkkkk..','.kddddk.........','.kkkkkk.........','................'],
+ingeniero:['................','.kkkk.kkkk.kkkk.','.kggk.kggk.kggk.','.kggkkkggkkkggk.','.kggggggggggggk.','.kgpggggpgggpgk.','.kggggggggggggk.','.kggggkkkkggggk.','.kpggkddddkggpk.','.kgggkdttdkgggk.','.kggpkdttdkgggk.','.kgggkdttdkpggk.','.kgggkdttdkgggk.','.kkkkkkkkkkkkkk.','................','................'],
+inventor:['................','.kkkkk..........','kmrrrmk.eeeee...','kmmmrmk.....e...','kmmrrmk.....e...','kmmmrmk...eeeee.','kmrrrmk....eee..','.kkkkk......e...','...e......kkkkk.','..eee....kmrmrmk','.eeeee...kmrmrmk','...e.....kmrrrmk','...e.....kmmmrmk','...eeeee.kmmmrmk','..........kkkkk.','................'],
+irrigacion:['................','...o.....o...o..','..ooo...ooo.ooo.','..ooo...ooo.ooo.','...o.....o...o..','..nn....nn..nn..','...n.....n...n..','...n.....n...n..','.kkkkkkkkkkkkkk.','.kddddddddddddk.','.kkkkkkkkkkkkkk.','.kabababababbak.','.kbbabbbabbbabk.','.kabbbabbbabbbk.','.kkkkkkkkkkkkkk.','................'],
+medicina:['................','..........kk....','.........kttk...','...nn...kttk....','..nlln.kttk.....','..nllnkttk......','...nnkttk.......','.kkkkkkkkkkkkkk.','.kggggggggggggk.','..kggggggggggk..','..kaaaaaaaaaak..','...kggggggggk...','...kggggggggk...','....kkkkkkkk....','...kppppppppk...','...kkkkkkkkkk...'],
+mineria:['................','....kkkkkkk.....','...kppppppgkk...','....kkkkkppgk...','........ktkpgk..','.......kttkkpk..','......kttk.kpk..','.....kttk..kpk..','....kttk...kgk..','...kttk.....k...','..kttk..kkkkk...','.kttk..kppgppk..','.kkk..kpgpppgpk.','......kpppgpppk.','......kkkkkkkkk.','................'],
+imprenta:['................','..kkkkkkkkkkkk..','..kddddddddddk..','..kdkkkkkkkkdk..','..kdk..pp..kdk..','..kdk..pp..kdk..','..kdkkkkkkkkdk..','..kdkttttttkdk..','..kdkkkkkkkkdk..','..kdk......kdk..','.kkkmmmmmmmmkkk.','.kmkkkmkkmkkkmk.','.kmmmmmmmmmmmmk.','.kkkkkkkkkkkkkk.','..kdk......kdk..','..kkk......kkk..'],
+carreteras:['................','.kkkkkkkkkkkkkk.','.kaaaaaaaaaaaak.','.kaawwaaaaaaaak.','.kaaaaaaaawwaak.','.klllllttlllllk.','.kllllttttllllk.','.klnlldttdllllk.','.klllttttttlnlk.','.klllttdtttlllk.','.kllttttttttllk.','.klltttttdttllk.','.klttdtttttttlk.','.klttttttttdtlk.','.kkkkkkkkkkkkkk.','................'],
+herrero:['................','.........kkkk...','........kppppk..','.......kkppppk..','......kttkkkk...','.....kttk.......','....kttk........','....kkk.........','.kkkkkkkkkkkkkk.','.keeeeeeeeeeeek.','..kkeeeeeeeekk..','....keeeeeek....','....keeeeeek....','..kkeeeeeeeekk..','..keeeeeeeeeek..','..kkkkkkkkkkkk..'],
+obispo:['................','.......kk.......','......kmmk......','.....kmmmmk.....','.....kmoomk.....','....kmmoommk....','....kmoooomk....','....kmoooomk....','...kmmmoommmk...','...kmmmoommmk...','...kmmmoommmk...','...kmmmmmmmmk...','...kooooooook...','...kyyyyyyyyk...','...kkkkkkkkkk...','................'],
+constitucion:['................','..kkkkkkkkkkk...','.kmmmmmmmmmmmk..','.kmkmmmmmmmmmk..','..kkmkkkkkmmmk..','...kmmmmmmmmmk..','...kmkkkkkkkmk..','...kmmmmmmmmmk..','...kmkkkkkmmmk..','...kmmmmmmmmmk..','...kmmmmmmrrmk..','...kmmmmmrrrrkk.','...kmmmmmrrrrmk.','....kkkkkkrrkk..','..........rr....','................'],
+desertor:['................','....kk..........','....kdkkkkkkk...','....kdwwwwwwwkk.','....kdwwwwwwwwk.','....kdwwwwwwwk..','....kdwwwwwwwk..','....kdwwwwwwwwk.','....kdkkwwwwwwk.','....kdk.kkkkkk..','....kdk.........','....kdk.........','....kdk.........','..kkkdkkk.......','..knlnnlk.......','..kkkkkkk.......'],
+diplomatico:['................','................','.kkkkkkkkkkkkkk.','.kmkmmmmmmmmkmk.','.kmmkmmmmmmkmmk.','.kmmmkmmmmkmmmk.','.kmmmmkrrkmmmmk.','.kmmmkrrrrkmmmk.','.kmmkmrrrrmkmmk.','.kmkmmmrrmmmkmk.','.kkmmmmmmmmmmkk.','.kmmmmmmmmmmmmk.','.kkkkkkkkkkkkkk.','................','................','................'],
+intriga:['................','..kkkkkkkkkkkk..','.kwwwwwweeeeeek.','.kwwwwwweeeeeek.','.kwkkkwweekkkek.','.kwwkkwweekkeek.','.kwwwwwweeeeeek.','.kwwwwwweeeeeek.','.kwwwwwkkeeeeek.','..kwwwwweeeeek..','..kwkwwweeekek..','..kwwkkkkkkeek..','...kwwwweeeek...','....kwwweeek....','.....kkkkkk.....','................'],
+saboteador:['................','...........y....','..........yoy...','.........k.y....','........k.......','......kkkk......','......keek......','....kkkkkkkk....','...keeeeeeeek...','..keggeeeeeeek..','..kegeeeeeeeek..','..keeeeeeeeeek..','..keeeeeeeeeek..','...keeeeeeeek...','....kkkkkkkk....','................'],
+espia:['................','................','................','.....kkkkkk.....','...kkwwwwwwkk...','..kwwwbbbbwwwk..','.kwwwbbaabbwwwk.','kwwwwbakkabwwwwk','kwwwwbakkabwwwwk','.kwwwbbaabbwwwk.','..kwwwbbbbwwwk..','...kkwwwwwwkk...','.....kkkkkk.....','................','................','................'],
+guerra:['................','.kk..........kk.','.kgk........kgk.','..kgk......kgk..','...kgk....kgk...','....kgk..kgk....','.....kgkkgk.....','......kggk......','......kggk......','.....kgkkgk.....','.kk.kgk..kgk.kk.','.koogk....kgook.','..koo......ook..','.kdkok....kokdk.','.kdk.k....k.kdk.','..k..........k..'],
+boda:['................','.....kkkkkk.....','....kawaaaak....','....kkaaaakk....','.....kkaakk.....','....kookkook....','...koykkkkook...','..koyk....kook..','..kok......kok..','..kok......kok..','..kok......kok..','..kook....kook..','...kookkkkook...','....koooooook...','.....kkkkkk.....','................'],
+puerto:['................','......kkkk......','.....kppppk.....','.....kpkkpk.....','.....kppppk.....','...kkkkppkkkk...','...kppppppppk...','...kkkkppkkkk...','......kppk......','.kk...kppk...kk.','.kpk..kppk..kpk.','.kppk.kppk.kppk.','..kppkkppkkppk..','...kppppppppk...','....kkkppkkk....','.......kk.......'],
+maestro:['................','.....kkkkkk.....','....kttttttk....','.....kttttk.....','.....krrrrk.....','....kttttttk....','...kttttttttk...','..ktttooootttk..','..kttooyyoottk..','..kttoyyoyottk..','..kttooyyoottk..','..ktttooootttk..','..kttttttttttk..','...kttttttttk...','....kkkkkkkk....','................'],
+mercader:['................','.kkkkkkkkkkkkkk.','.krrwwrrwwrrwwk.','.krrwwrrwwrrwwk.','.krrwwrrwwrrwwk.','.kkrkkwkkrkkwkk.','..kkk.kk.kk.kk..','..kdk......kdk..','..kdk.oo.n.kdk..','..kdkooonnnkdk..','.kkkkkkkkkkkkkk.','.kttttttttttttk.','.ktdttdttdttdtk.','.kttttttttttttk.','.kkkkkkkkkkkkkk.','................'],
+flota:['................','.......kk.......','.......kdkk.....','....kkkkdwwkk...','...kwwwkdwwwwk..','..kwwwwkdwwwwwk.','..kwwwwkdwwwwwk.','..kwwwwkdwwwwk..','..kkkkkkdkkkk...','.......kdk......','.kkkkkkkkkkkkkk.','.kttttttttttttk.','..kttotttotttk..','...kttttttttk...','.aa.kkkkkkkk.aa.','a..aa..aa..aa..a'],
+recursos:['................','..kkkkkkkkkkkk..','.kddddddddddddk.','.kddddddddddddk.','.kdkkkkkkkkkkdk.','.kkknnkookrrkkk.','.kknnnkookrrrkk.','.kkkkkkkkkkkkkk.','.kttttkookttttk.','.kttttkkkkttttk.','.kttttttttttttk.','.kddddddddddddk.','.kttttttttttttk.','.kkkkkkkkkkkkkk.','................','................'],
+candado:['................','.....kkkkkk.....','....kppppppk....','...kppkkkkppk...','...kpk....kpk...','...kpk....kpk...','...kpk....kpk...','..kkkkkkkkkkkk..','..kooooooooook..','..koyookkooook..','..koyookkooook..','..kooookkooook..','..kooooooooook..','..kooooooooook..','..kkkkkkkkkkkk..','................'],
+tela:['................','................','.kkkkkkkkkkkkkk.','.kvvvvvvvvvvvvk.','.kvwvwvwvwvwvvk.','.kvvvvvvvvvvvvk.','.kkkkkkkkkkkkkk.','.kbbbbbbbbbbbbk.','.kbabbabbabbabk.','.kbbbbbbbbbbbbk.','.kkkkkkkkkkkkkk.','.krrrrrrrrrrrrk.','.krorrorrorrork.','.krrrrrrrrrrrrk.','.kkkkkkkkkkkkkk.','................'],
+moneda:['................','.....kkkkkk.....','...kkyyyyyykk...','..kyyooooooook..','..kyoookkooook..','.kyoookyykooook.','.kyookyyyykoook.','.kyookyyyykoook.','.kyookyyyykoook.','.kyookyyyykoook.','.kyoookyykooook.','..kooookkooook..','..kooooooooook..','...kkooooookk...','.....kkkkkk.....','................'],
+papel:['................','..kkkkkkkkk.....','..kwwwwwwwkk....','..kwkkkkwwkwk...','..kwwwwwwwkkkk..','..kwkkkkkwwwwk..','..kwwwwwwwwwwk..','..kwkkkkkkkkwk..','..kwwwwwwwwwwk..','..kwkkkkkkkwwk..','..kwwwwwwwwwwk..','..kwkkkkkwwwwk..','..kwwwwwwwwwwk..','..kkkkkkkkkkkk..','................','................'],
+defensor:['................','..kkkkkkkkkkkk..','..krrrrrrrrrrk..','..krrrryyrrrrk..','..krrrryyrrrrk..','..kryyyyyyyyrk..','..krryyyyyyrrk..','..krrryyyyrrrk..','..krryyrryyrrk..','..krryrrrryrrk..','...krrrrrrrrk...','...krrrrrrrrk...','....krrrrrrk....','.....krrrrk.....','......kkkk......','................']};
+const SIGNO={ // los mismos dibujos del dado de eventos y del cuadro de mejoras (scripts/ciudades.py)
+comercio:['....##....','##########','.#..##..#.','.#..##..#.','###.##.###','###.##.###','....##....','....##....','..######..','.########.'],
+politica:['#...##...#','#...##...#','##.####.##','##.####.##','##########','##########','##########','..........','##########','##########'],
+ciencia:['..######..','...####...','...#..#...','...#..#...','..#....#..','.#......#.','.########.','##########','##########','.########.'],
+barco:['..######..','..######..','..######..','..######..','....##....','#...##...#','##..##..##','##########','##########','.########.']};
+const pix=(g,mm,c)=>`<svg width="${mm}mm" height="${mm}mm" viewBox="0 0 ${g.length} ${g.length}" shape-rendering="crispEdges">`+g.map((f,y)=>[...f].map((q,x)=>(c?q=='#':COL[q])?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c||COL[q]}"/>`:'').join('')).join('')+'</svg>';
+const PUNTO='Vale 1 punto. Enséñala en cuanto la robes: se queda en la mesa y no cuenta para tu límite de 4.';
+const RAMA={ // color, fondo del dibujo, cartas: [cuantas, titulo, dibujo, texto]
+ciencia:['#1c6b43','#dcefdd',[[2,'Alquimista','alquimista','Juégala antes de tirar. Tú decides qué sale en los dos dados de números; el de eventos sí se tira.'],
+ [2,'Grúa','grua','La mejora de ciudad que compres en este turno cuesta una mercancía menos.'],
+ [1,'Ingeniero','ingeniero','Coloca gratis una muralla debajo de una de tus ciudades.'],
+ [2,'Inventor','inventor','Cambia de lugar dos fichas de número. No valen las de 2, 6, 8 y 12.'],
+ [2,'Irrigación','irrigacion','Toma 2 trigos por cada campo que toque alguno de tus poblados o ciudades.'],
+ [2,'Medicina','medicina','Convierte un poblado en ciudad por solo 2 minerales y 1 trigo.'],
+ [2,'Minería','mineria','Toma 2 minerales por cada montaña que toque alguno de tus poblados o ciudades.'],
+ [1,'Imprenta','imprenta',PUNTO],
+ [2,'Carreteras','carreteras','Coloca gratis dos carreteras tuyas con las reglas normales.'],
+ [2,'Herrero','herrero','Sube un nivel gratis a uno o dos de tus caballeros. Para llegar al nivel 3 necesitas el peldaño 3 de política.']]],
+politica:['#27508f','#dbe6f3',[[2,'Obispo','obispo','Mueve al ladrón y roba una carta al azar a cada rival con poblado o ciudad en ese terreno. Solo después del primer ataque bárbaro.'],
+ [1,'Constitución','constitucion',PUNTO],
+ [2,'Desertor','desertor','Un rival retira un caballero suyo, el que él elija. Tú colocas gratis uno del mismo nivel.'],
+ [2,'Diplomático','diplomatico','Quita una carretera que tenga una punta libre. Si es tuya, puedes ponerla gratis en otro lado.'],
+ [2,'Intriga','intriga','Expulsa a un caballero rival parado en un cruce al que llegan tus carreteras. No necesitas caballero.'],
+ [2,'Saboteador','saboteador','Cada rival con tantos puntos como tú, o más, descarta la mitad de su mano, redondeando hacia abajo.'],
+ [3,'Espía','espia','Mira las cartas de progreso de un rival y quédate con una.'],
+ [2,'Señor de la guerra','guerra','Activa gratis a todos tus caballeros.'],
+ [2,'Boda','boda','Cada rival con más puntos que tú te regala 2 cartas de su mano, las que él elija.']]],
+comercio:['#a86f0a','#f8eccb',[[2,'Puerto comercial','puerto','Ofrece un recurso a cada rival. Quien tenga mercancías te da una a cambio, la que él elija.'],
+ [2,'Maestro mercader','maestro','Elige a un rival con más puntos que tú, mira su mano y quédate con 2 cartas.'],
+ [6,'Mercader','mercader','Pon al mercader en un terreno junto a tu poblado o ciudad. Mientras lo tengas, cambias ese recurso 2 por 1 y vale 1 punto.'],
+ [2,'Flota mercante','flota','Nombra un recurso o una mercancía: en este turno lo cambias 2 por 1 las veces que quieras.'],
+ [4,'Monopolio de recursos','recursos','Nombra un recurso. Cada rival te da 2 cartas de ese recurso, si las tiene.'],
+ [2,'Monopolio comercial','candado','Nombra una mercancía. Cada rival te da 1 carta de esa mercancía, si la tiene.']]]};
+const MERC={tela:['Tela','#6a3d8f','#e9def3','comercio','Sale de la pradera'],moneda:['Moneda','#4a5158','#e3e6e8','politica','Sale de la montaña'],papel:['Papel','#2f6b3b','#dcecdc','ciencia','Sale del bosque']};
+const caja=(c,f,h,cl='')=>`<div class="carta ${cl}" style="--c:${c};--f:${f}">${h}</div>`;
+const progreso=(r,[,n,i,t])=>caja(RAMA[r][0],RAMA[r][1],`<div class="dentro"><h2${n.length>18?' class="largo"':''}>${n}</h2><div class="arte">${pix(ICO[i],25)}</div><p>${t}</p><div class="rama">${pix(SIGNO[r],5.5,RAMA[r][0])}</div></div>`);
+const mercancia=m=>{const [n,c,f,r,t]=MERC[m];return caja(c,f,`<div class="dentro"><h2>${n}</h2><div class="arte">${pix(ICO[m],32)}</div><p>${t}.<br>Paga mejoras de ${r=='politica'?'política':r}.</p><div class="rama">${pix(SIGNO[r],5.5,RAMA[r][0])}</div></div>`,'mer')};
+const defensor=()=>caja('#8f2f26','#f6ded9',`<div class="dentro"><h2>Defensor</h2><div class="arte">${pix(ICO.defensor,32)}</div><p>Vale 1 punto. Se la lleva quien aportó más fuerza, sin empate, al vencer a los bárbaros.</p></div>`,'mer');
+const hexa=(cx,cy,r,f)=>{let o='';for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(Math.max(Math.abs(x),Math.abs(x)/2+Math.abs(y)*.866)<=r*.92)o+=`<rect x="${cx+x}" y="${cy+y}" width="1.04" height="1.04" fill="${f(x,y)}"/>`;return o};
+const fondo=(a,b)=>{let s=`<rect width="54" height="80" fill="${a}"/>`;for(let y=0;y<80;y+=2)for(let x=0;x<54;x+=2)if((x*7+y*13+(x*y)%11)%5==0)s+=`<rect x="${x}" y="${y}" width="2.04" height="2.04" fill="${b}"/>`;return s};
+const lona=h=>`<svg width="54mm" height="80mm" viewBox="0 0 54 80" shape-rendering="crispEdges">${h}</svg>`;
+const reves=(a,b,c)=>caja(a,'',lona(fondo(a,b)+hexa(26.5,39.5,18,()=>c)+hexa(26.5,39.5,14,()=>a)+hexa(26.5,39.5,8,(x,y)=>(x+y)%2?c:b)),'rev');        // igual al de las materias primas de extension/
+const revesRama=(a,b,c,g)=>caja(a,'',lona(fondo(a,b)+hexa(26.5,39.5,20,()=>c)+hexa(26.5,39.5,17,()=>a)+g.map((f,y)=>[...f].map((q,x)=>q=='#'?`<rect x="${17+2*x}" y="${30+2*y}" width="2.04" height="2.04" fill="${c}"/>`:'').join('')).join('')),'rev');
+const X=27,Y=16;let html='';
+const marcas=()=>{let m='';for(let i=0;i<4;i++)for(const y of [Y-7,Y+242])m+=`<div class="marca" style="left:${X+54*i-.05}mm;top:${y}mm;width:.1mm;height:5mm"></div>`;
+ for(let j=0;j<4;j++)for(const x of [X-7,X+164])m+=`<div class="marca" style="left:${x}mm;top:${Y+80*j-.05}mm;width:5mm;height:.1mm"></div>`;return m};
+const hoja=(cs,pie)=>{const n=cs.length,pos=cs.map((_,i)=>i<n-n%3||n%3==0?[i%3,Math.floor(i/3)]:[n%3==1?1:(i%3)*2,Math.floor(i/3)]);   // la ultima fila va simetrica: coincide a doble cara
+ html+=`<div class="hoja">${marcas()}${cs.map((c,i)=>c.replace('style="',`style="left:${X+54*pos[i][0]}mm;top:${Y+80*pos[i][1]}mm;`)).join('')}<div class="pie">${pie}</div></div>`};
+const mazo=(cs,rev,n)=>{const h=Math.ceil(cs.length/9);for(let i=0;i<h;i++){const t=cs.slice(9*i,9*i+9),s=h>1?`, hoja ${i+1} de ${h}`:'';hoja(t,n+s);hoja(t.map(()=>rev),'Reverso de '+n.toLowerCase()+s)}};
+const SEIS=location.hash=='#5-6',N=SEIS?6:12;
+mazo(Object.keys(MERC).flatMap(m=>Array(N).fill(mercancia(m))),reves('#24572f','#2f6b3b','#f0b429'),'Mercancías');
+if(!SEIS)for(const [r,n,b,c] of [['ciencia','Progreso: ciencia','#257a4f','#d8efe3'],['politica','Progreso: política','#315ea5','#dbe6f3'],['comercio','Progreso: comercio','#b97d14','#fdf1cf']])
+ mazo(RAMA[r][2].flatMap(k=>Array(k[0]).fill(progreso(r,k))),revesRama(RAMA[r][0],b,c,SIGNO[r]),n);
+mazo(Array(SEIS?2:6).fill(defensor()),revesRama('#8f2f26','#a33a30','#f6ded9',SIGNO.barco),'Defensor');
+const fila=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`,ln=(r,t)=>`<span class="ln">${pix(SIGNO[r],3.6,r=='barco'?'#24262b':RAMA[r][0])}${t}</span>`;
+const ayuda=x=>`<div class="ayuda" style="left:${x}mm"><div class="dentro">
+<div><h2>Cuánto cuesta</h2><table>${fila('Caballero nivel 1','1 lana + 1 mineral')}${fila('Subirlo un nivel','1 lana + 1 mineral. El nivel 3 pide el peldaño 3 de política')}${fila('Activarlo (yelmo)','1 trigo')}${fila('Muralla','2 ladrillos. Guardas 2 cartas más cuando sale 7. Máximo 3')}${fila('Mejora de ciudad','De 1 a 5 mercancías, según el peldaño. Necesitas una ciudad')}</table></div>
+<div><h2>Qué da una ciudad</h2><table>${fila('Bosque','1 madera + 1 papel')}${fila('Pradera','1 lana + 1 tela')}${fila('Montaña','1 mineral + 1 moneda')}${fila('Campo y colinas','2 trigos o 2 ladrillos')}</table></div>
+<div><h2>Las tres ramas</h2><table>${fila(ln('comercio','Tela'),'Peldaño 3: cambias 2 mercancías iguales por lo que quieras')}${fila(ln('politica','Moneda'),'Peldaño 3: puedes tener caballeros de nivel 3')}${fila(ln('ciencia','Papel'),'Peldaño 3: si los dados no te dan nada y no salió 7, toma 1 recurso')}${fila('Peldaño 4','El primero en llegar gana la metrópolis: 2 puntos más')}${fila('Peldaño 5','El primero en llegar se la queda, aunque la tuviera otro')}</table></div>
+<div><h2>El dado de eventos</h2><table>${fila(ln('barco','Barco'),'Avanza el barco una casilla. En la 7 atacan')}${fila('Otro dibujo','Robas carta de esa rama si el dado rojo no pasa de los puntos de tu peldaño. Máximo 4 en la mano')}</table></div>
+<div><h2>Cuando atacan</h2><ol><li>Bárbaros: 1 de fuerza por cada ciudad del tablero, con o sin metrópolis.</li><li>Defensa: suma los niveles de todos los caballeros con yelmo.</li><li>Si la defensa iguala o supera, quien más aportó gana la carta Defensor. Si empatan, cada uno roba una carta de progreso a su gusto.</li><li>Si no alcanza, quien menos aportó de los que tienen ciudad pierde una: queda en poblado, sin muralla. Las metrópolis están a salvo.</li><li>El barco vuelve al inicio y todos se quitan el yelmo.</li></ol></div>
+<div><h2>Un caballero con yelmo puede</h2><ol><li>Moverse por tus carreteras.</li><li>Expulsar a uno de menor nivel.</li><li>Espantar al ladrón de un terreno que toca.</li></ol><p style="font-size:6.9pt;line-height:1.38;margin-top:.6mm">Después se quita el yelmo. No actúa en el turno en que se lo pones. Gana quien llega a <b>13 puntos</b> en su turno.</p></div>
+</div></div>`;
+for(let i=0;i<(SEIS?1:2);i++)html+=`<div class="hoja">${ayuda(7.5)}${ayuda(111.5)}<div class="pie">Hoja de ayuda: una por jugador</div></div>`;
+document.body.innerHTML=html;
+</script></body></html>

@@ -1,6 +1,6 @@
 # Ampliación voxel para 5 y 6 jugadores
 
-Se suma al [juego base](../basegame/LEEME.md): mismas medidas, mismos imanes, mismos ajustes de impresión. Las losetas y fichas nuevas llevan **5-6** grabado por debajo para separarlas al guardar.
+Se suma al [juego base](../basegame/LEEME.md): mismas medidas, mismos imanes, mismos ajustes de impresión. Si juegas con Ciudades y Caballeros necesitas también [su propia ampliación](../cities-and-knights-5-6/LEEME.md). Las losetas y fichas nuevas llevan **5-6** grabado por debajo para separarlas al guardar.
 
 ## Qué trae
 
@@ -9,8 +9,8 @@ Se suma al [juego base](../basegame/LEEME.md): mismas medidas, mismos imanes, mi
 | bosque_cabana | 2 | 2h07 | 26 g | café, verde oscuro a 7 mm |
 | pradera_corral | 2 | 1h34 | 21 g | café, verde claro a 7 mm |
 | campo_granero | 2 | 2h17 | 28 g | café, amarillo a 9 mm |
-| montana_picos | 2 | 1h59 | 29 g | gris oscuro, gris a 7 mm, blanco a 34 mm |
-| colinas_cantera | 2 | 2h02 | 29 g | terracota, naranja a 7 mm, terracota a 19 mm |
+| montana_picos | 2 | 1h58 | 29 g | gris oscuro, gris a 7 mm, blanco a 34 mm |
+| colinas_cantera | 2 | 2h07 | 30 g | terracota, naranja a 7 mm, terracota a 19 mm |
 | desierto_ruinas | 1 | 1h55 | 24 g | arena oscuro, arena claro a 7 mm |
 | mar_faro | 1 | 1h36 | 23 g | azul, blanco a 10 mm, rojo a 40 mm |
 | mar_naufragio | 1 | 1h21 | 20 g | azul, café a 9 mm, blanco a 26 mm |
@@ -18,10 +18,10 @@ Se suma al [juego base](../basegame/LEEME.md): mismas medidas, mismos imanes, mi
 | puerto_lana (2:1) | 1 | 1h25 | 21 g | azul, café a 9 mm, crema a 14 mm |
 | ficha 2, 3, 4, 5, 6, 8, 9, 10, 11, 12 | 1 de cada una | 6 min | 1 g | crema, negro a 3 mm (rojo en 6 y 8) |
 | camino | 15 por jugador, 30 en total | 5 min | 0.7 g | verde o café |
-| poblado | 5 por jugador, 10 en total | 10 min | 1.1 g | verde o café |
-| ciudad | 4 por jugador, 8 en total | 18 min | 2.1 g | verde o café |
+| poblado | 5 por jugador, 10 en total | 12 min | 1.5 g | verde o café |
+| ciudad | 4 por jugador, 8 en total | 20 min | 2.3 g | verde o café |
 
-**Total: 73 piezas, unas 35 h y 440 g de PLA.** Los archivos `camino`, `poblado` y `ciudad` son los mismos del juego base: solo cambia el color.
+**Total: 73 piezas, unas 36 h y 440 g de PLA.** Los archivos `camino`, `poblado` y `ciudad` son los mismos del juego base: solo cambia el color.
 
 La caja original trae 28 fichas porque reemplaza las del base. Aquí solo imprimes las 10 que faltan: con las 18 del base suman las mismas 28.
 
@@ -60,4 +60,4 @@ Depende de tu edición, así que usa la que diga tu reglamento:
 - **Jugadores en pareja (reglas nuevas, edición 2025):** el jugador 1 tira los dados y hace su turno normal. Después, el tercer jugador a su izquierda hace un turno corto: puede construir y comerciar solo con la reserva, no con otros jugadores. Luego los dos marcadores pasan a la izquierda.
 
 ## Regenerar
-`python scripts/generar.py --export extension` y `python scripts/verificar.py extension`
+`python scripts/generar.py --export extension`, `python scripts/verificar.py extension` y `python scripts/auditar.py extension`

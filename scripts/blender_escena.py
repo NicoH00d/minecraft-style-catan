@@ -1,14 +1,17 @@
 """Construye la escena en Blender y renderiza. Uso: python blender_escena.py <vista> <salida> [ancho alto muestras]
-vistas: tablero | tablero56 | cerca56 | figuras56 | reverso | blend56 | carta:<pieza> | cerca | arriba | piezas | figuras | casas | ladron | imanes | loseta:<nombre> | giro | blend
-Las piezas de la ampliacion se nombran extension/<nombre>"""
+vistas del juego base: tablero | silla | cerca | arriba | piezas | figuras | casas | ladron | imanes | loseta:<nombre> | giro | blend
+5 y 6 jugadores: tablero56 | cerca56 | figuras56 | reverso | blend56 | carta:<pieza>
+Ciudades y Caballeros: caballeros | cerca_ck | tropa | ciudades | mesa | blend_ck, y con 5 y 6 jugadores: caballeros56 | tropa56 | blend_ck56
+Las piezas de otra carpeta se nombran carpeta/<nombre>, por ejemplo extension/mar_faro"""
 import bpy, sys, os, math, random
 import numpy as np
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from generar import hexbase, mesh_arrays, lados
 import ladron as LAD
-from piezas import CAPAS, UNO, JUG_EXT, EXTENSION, IMAN_D, IMAN_H, IMAN_X, IMAN_Z, HUECO_H, PAL, O, AP, R, BASE, JUG, CATALOGO
-OUT = os.path.dirname(HERE)
+import caballeros as CAB, ciudades as CIU
+from piezas import CAPAS, UNO, JUG_EXT, JUEGOS, EXTENSION, IMAN_D, IMAN_H, IMAN_X, IMAN_Z, HUECO_H, PAL, O, AP, R, BASE, JUG, CATALOGO
+OUT = os.path.dirname(HERE); CK = 'cities-and-knights/'
 view, salida = sys.argv[1], sys.argv[2]
 W, H, S = [int(x) for x in (sys.argv[3:6] or (960, 640, 24))]
 PASO = 79.0
@@ -40,8 +43,11 @@ def mesh_from(nombre, recolor=None):
     key = nombre + (('_' + recolor) if recolor else '')
     if key in bpy.data.meshes: return bpy.data.meshes[key]
     juego, nombre = nombre.split('/') if '/' in nombre else ('basegame', nombre)
-    d = np.load(f'{OUT}/{juego}/.voxels/{nombre}.npz'); g = d['g']; cols = [str(c) for c in d['colors']]
     fam = nombre if nombre in CAPAS else nombre.split('_')[0]
+    if nombre in CAB.FIGURAS:                                # figuras de prismas lisos, siempre de un color
+        f, a = CAB.FIGURAS[nombre]; v, t = mesh_arrays(f(*a)); me = bpy.data.meshes.new(key); me.from_pydata(v.tolist(), [], t.tolist())
+        h = CAPAS[fam][0][1]; me.materials.append(mat(recolor or (JUG['rojo'] if h == 'jugador' else h))); me.update(); return me
+    d = np.load(f'{OUT}/{juego}/.voxels/{nombre}.npz'); g = d['g']
     bandas = CAPAS[fam] if MODO == 'capas' else [(0, UNO[fam])]
     if nombre in ('ficha_6', 'ficha_8') and MODO == 'capas': bandas = [(0, 'crema'), (3, 'rojo')]
     cols = [(recolor or JUG['rojo']) if c == 'jugador' else c for _, c in bandas]
@@ -177,7 +183,9 @@ def tablero56(c):
     assert numera(0, fichas)
     for p in celdas:
         x, y = pos[p]; a = rg.choice((0, 0, 0, 60, -60)); put(c, T[p], x, y, 0, a)
-        if p in N: put(c, f'{X if N[p] < 0 else ""}ficha_{abs(N[p])}', x + 14 * math.sin(math.radians(a)), y - 14 * math.cos(math.radians(a)), BASE)
+        u, w = x + 14 * math.sin(math.radians(a)), y - 14 * math.cos(math.radians(a))
+        if p in N: put(c, f'{X if N[p] < 0 else ""}ficha_{abs(N[p])}', u, w, BASE)
+        elif T[p] == 'desierto': put(c, 'ladron', u, w, BASE, -35)
     # anillo en orden de giro
     mar = sorted({v for p in celdas for v in vec(p)} - set(celdas), key=lambda p: math.atan2(pos[p][1], pos[p][0]))
     assert len(celdas) == 30 and len(mar) == 22
@@ -208,7 +216,7 @@ def tablero56(c):
         for v in vs: V.setdefault(clave(*v), v)
         for k in range(6): E[frozenset((clave(*vs[k]), clave(*vs[(k + 1) % 6])))] = 1
     vecinos = {v: [next(iter(e - {v})) for e in E if v in e] for v in V}; casas, pasos = {}, set()
-    libre = lambda v: v not in casas and all(w not in casas for w in vecinos[v])
+    libre = lambda v: v not in casas and all(w not in casas for w in vecinos[v]); rutas = {}
     col6 = [*JUG.values(), *JUG_EXT.values()]
     for vuelta in range(2):
         for j, h in enumerate(col6):
@@ -218,10 +226,75 @@ def tablero56(c):
             for paso in range(4):
                 op = [w for w in vecinos[u] if frozenset((u, w)) not in pasos and (w not in casas)]
                 if not op: break
-                w = rg.choice(op); pasos.add(frozenset((u, w))); (x0, y0), (x1, y1) = V[u], V[w]
+                w = rg.choice(op); pasos.add(frozenset((u, w))); (x0, y0), (x1, y1) = V[u], V[w]; rutas.setdefault(h, []).extend((u, w))
                 put(c, X * (j > 3) + 'camino', (x0 + x1) / 2, (y0 + y1) / 2, BASE, math.degrees(math.atan2(y1 - y0, x1 - x0)), h); u = w
             if libre(u) and u != v: casas[u] = 1; put(c, X * (j > 3) + 'poblado', *V[u], BASE, 0, h)
     todos = set(celdas) | set(mar); unidos = sum(v in todos for p in todos for v in vec(p)); print('losetas', len(todos), 'imanes', unidos * 2, 'llenando todo', len(todos) * 12)
+    cruces = {}                                            # cruces libres junto a los caminos de cada color
+    for h, r in rutas.items(): cruces[h] = [v for v in dict.fromkeys(r) if v not in casas and not any(v in q for q in cruces.values())]
+    return pos, T, V, casas, cruces
+
+
+def vert(q, r, k):
+    (x, y), a, s = axial(q, r), math.radians(30 + 60 * k), PASO / 3 ** .5; return x + s * math.cos(a), y + s * math.sin(a)
+
+
+def soldado(c, x, y, z, nivel, h, yelmo=True, rot=0):
+    put(c, f'{CK}caballero_{nivel}', x, y, z, rot, h)
+    if yelmo: put(c, CK + 'yelmo', x, y, z + CAB.ESC * nivel + 15.7, rot)
+
+
+def amuralla(c, x, y, z, a, h, met=None, muro=True):
+    """ciudad completa: muralla, ciudad y el remate de la metropolis en la torre"""
+    if muro: put(c, CK + 'muralla', x, y, z, a, h); z += CIU.MURO / 2
+    put(c, 'ciudad', x, y, z, a, h)
+    if met: t = math.radians(a); put(c, CK + 'metropolis_' + met, x - 3.25 * math.cos(t) - 3.75 * math.sin(t), y - 3.25 * math.sin(t) + 3.75 * math.cos(t), z + 19 + CIU.ALZA_C / 2, a)
+
+
+def expande(c, mets):
+    """a las ciudades ya puestas en el tablero les mete muralla y a algunas metropolis"""
+    for k, o in enumerate([o for o in c.objects if o.name.split('.')[0].split('/')[-1] == 'ciudad']):
+        (x, y, z), a, h = o.location, math.degrees(o.rotation_euler[2]), o.data.materials[0].name[4:]
+        bpy.data.objects.remove(o); amuralla(c, x, y, z, a, h, mets.get(k), k not in (3,))
+
+
+def cuadro(c, x, y, h, niveles, rot=0):
+    put(c, CK + 'cuadro_mejoras', x, y, 0, rot, h); t = math.radians(rot)
+    for r, n in enumerate(niveles):
+        if n: u, v = CIU.asiento(r, n); put(c, CK + 'marcador', x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t), 2 + 2 * n, rot, 'crudo')
+
+
+def flota(c, x, y, paso=3):
+    put(c, CK + 'flota_barbara', x, y); t = math.radians(-45 + 45 * paso); put(c, CK + 'barco_barbaro', x + 26 * math.cos(t), y + 26 * math.sin(t), BASE + 4, 45 + 45 * paso)
+
+
+def dados(c, x, y):
+    for k, (n, h, a) in enumerate((('dado_eventos', 'crudo', 18), ('dado', 'rojo', -12), ('dado', 'oro', 32))): put(c, CK + n, x + 24 * k, y - 9 * (k % 2), 0, a, h)
+
+
+def mesa_ck(c, lados, arriba):
+    """cuadros de mejoras de cada jugador, flota y dados alrededor del tablero"""
+    for (x, y), j, n in zip(lados, [*JUG.values(), *JUG_EXT.values()], ((2, 4, 1), (4, 1, 2), (1, 2, 4), (3, 0, 2), (1, 3, 0), (0, 2, 3))): cuadro(c, x, y, j, n)
+    x, y = arriba; flota(c, x, y); dados(c, -x - 24, y)
+
+
+def caballeros(c):
+    """juego base con Ciudades y Caballeros"""
+    tablero(c); expande(c, {0: 'politica', 1: 'comercio', 2: 'ciencia'})
+    for q, r, k, n, j, y, a in ((-1, 1, 5, 2, 'rojo', 1, 20), (-1, 1, 3, 1, 'rojo', 0, -25), (1, 0, 5, 3, 'azul', 1, -15), (1, 0, 1, 1, 'azul', 1, 30), (0, -1, 3, 2, 'blanco', 0, 0),
+                                (0, -1, 1, 1, 'blanco', 1, 25), (-2, 0, 0, 3, 'naranja', 1, -20), (-2, 0, 2, 1, 'naranja', 0, 10)): soldado(c, *vert(q, r, k), BASE, n, JUG[j], y, a)
+    x, y = axial(1, 1); put(c, CK + 'mercader', x, y - 14, BASE + 2)
+    mesa_ck(c, ((-268, -176), (268, -176), (324, -40), (-324, -40)), (292, 150))
+
+
+def caballeros56(c):
+    """tablero de 5 y 6 con Ciudades y Caballeros para seis"""
+    pos, T, V, casas, cruces = tablero56(c); expande(c, {1: 'politica', 2: 'comercio', 4: 'ciencia'})
+    for j, (h, vs) in enumerate(cruces.items()):
+        for k, v in enumerate(vs[:2]): soldado(c, *V[v], BASE, 1 + (j + 2 * k) % 3, h, (j + k) % 3 > 0, (20, -25, 10, 0, -15, 30)[j] * (1 - 2 * k))
+    p = next(p for p in sorted(pos, key=lambda p: math.hypot(*pos[p])) if 'pradera' in T.get(p, '') and any(math.dist(V[v], pos[p]) < 50 for v in casas))      # junto a una casa
+    f = min((o for o in c.objects if 'ficha' in o.name), key=lambda o: math.dist(o.location[:2], pos[p])); put(c, CK + 'mercader', f.location[0], f.location[1], BASE + 2)
+    mesa_ck(c, ((-300, -212), (300, -212), (392, -52), (-392, -52), (-392, 62), (392, 62)), (325, 205))
 
 
 def muestrario(c):
@@ -259,16 +332,43 @@ def camara(loc, target, lens, fstop=None):
 
 w = bpy.data.worlds.new('Mundo'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .74, .95, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .42
-if view != 'blend' or True: suelo()
+suelo()
 if view in ('tablero56', 'cerca56', 'blend56'):
     tablero56(col('Tablero'))
     luz('Sol', (-620, -320, 860), (0, 0, 0), 1.8e7, 280, (1, .9, .76)); luz('Relleno', (760, -640, 600), (0, 0, 0), 7.5e6, 850, (.75, .86, 1))
     if view != 'cerca56': camara((0, -830, 800), (0, -30, 0), 50)
     else: camara((-150, -420, 210), (-10, -40, 8), 50, 0.05)
-if view in ('tablero', 'cerca', 'blend', 'arriba', 'giro'):
+if view in ('caballeros', 'cerca_ck', 'blend_ck'):
+    caballeros(col('Tablero'))
+    luz('Sol', (-520, -260, 720), (0, 0, 0), 1.45e7, 240, (1, .9, .76)); luz('Relleno', (600, -500, 500), (0, 0, 0), 6e6, 700, (.75, .86, 1))
+    if view == 'cerca_ck': camara((-150, -330, 150), (-16, -52, 14), 62, 0.05)
+    else: camara((0, -830, 760), (0, -20, 0), 50)
+if view in ('caballeros56', 'blend_ck56'):
+    caballeros56(col('Tablero'))
+    luz('Sol', (-620, -320, 860), (0, 0, 0), 2.1e7, 280, (1, .9, .76)); luz('Relleno', (760, -640, 600), (0, 0, 0), 9e6, 850, (.75, .86, 1)); camara((0, -960, 900), (0, -24, 0), 50)
+if view in ('tropa', 'ciudades', 'mesa', 'tropa56'):
+    c = col('Piezas')
+    if view == 'tropa':                                     # cada nivel sin yelmo y con yelmo, y el mercader alrededor de una ficha
+        for n, h in ((1, 'rojo'), (2, 'naranja_j'), (3, 'azul')):
+            x = -74 + 46 * (n - 1); soldado(c, x, 6, 0, n, h, False, 14); soldado(c, x + 20, 0, 0, n, h, True, 4)
+        put(c, CK + 'yelmo', -55, -24, 0, 24); put(c, CK + 'yelmo', -8, -24, 0, -18); put(c, 'ficha_6', 74, -3); put(c, CK + 'mercader', 74, -3, 2, 0)
+        camara((2, -252, 118), (2, -6, 12), 54)
+    if view == 'ciudades':                                  # muralla sola, ciudad con muralla y las tres metropolis
+        put(c, CK + 'muralla', -72, -2, 0, 16, 'rojo'); amuralla(c, -42, 6, 0, 14, 'rojo')
+        for k, (m, h) in enumerate((('politica', 'azul'), ('comercio', 'blanco'), ('ciencia', 'naranja_j'))): amuralla(c, -8 + 33 * k, 6, 0, 14, h, m); put(c, CK + 'metropolis_' + m, -6 + 32 * k, -24, 0, (20, -16, 30)[k])
+        camara((-8, -232, 118), (-8, -6, 15), 54)
+    if view == 'mesa': flota(c, -52, 14, 6); cuadro(c, 48, 18, 'azul', (3, 5, 1), -8); dados(c, 14, -44); camara((0, -236, 176), (-2, -5, 4), 50)
+    if view == 'tropa56':
+        for k, h in enumerate(JUG_EXT.values()):
+            x = -50 + 100 * k; cuadro(c, x, 32, h, ((2, 4, 1), (1, 3, 5))[k], 0); amuralla(c, x - 31, -18, 0, 14, h, ('comercio', 'ciencia')[k])
+            for n in (1, 2, 3): soldado(c, x - 30 + 21 * n, -20 - 3 * (n % 2), 0, n, h, n != 2 - k, 10)
+        camara((0, -262, 176), (0, 2, 8), 54)
+    luz('Sol', (-180, -200, 260), (0, 0, 0), 2.6e6, 70, (1, .92, .8)); luz('Relleno', (260, -280, 120), (0, 0, 0), 1.2e6, 220, (.8, .88, 1))
+if view in ('tablero', 'silla', 'cerca', 'blend', 'arriba', 'giro'):
     tablero(col('Tablero'))
     luz('Sol', (-520, -260, 720), (0, 0, 0), 1.25e7, 240, (1, .9, .76)); luz('Relleno', (600, -500, 500), (0, 0, 0), 5e6, 700, (.75, .86, 1))
 if view == 'tablero': camara((0, -700, 640), (0, -26, 0), 54)
+if view == 'silla': camara((-70, -640, 470), (-20, -40, 0), 78)        # ojos de un jugador sentado a la mesa
 if view == 'giro':                                          # tablero girando: guarda un PNG por cuadro en la carpeta <salida>
     camara((0, -660, 520), (0, -52, 0), 45); bpy.data.objects['Mesa'].hide_render = True; sc.render.film_transparent = True
     eje = bpy.data.objects.new('Eje', None); sc.collection.objects.link(eje)
@@ -334,8 +434,8 @@ if view == 'figuras56':
 if view.startswith('carta:'):                               # ilustracion con fondo transparente para las cartas
     c = col('Carta'); bpy.data.objects['Mesa'].hide_render = True; sc.render.film_transparent = True
     if view[6:] == 'caminos':
-        for k in range(2): put(c, 'extension/camino', -9 + 19 * k, -5 + 11 * k, 0, 28, 'verde_j')
-        camara((0, -95, 80), (0, -1, 1), 62)
+        for k in (-1, 1): put(c, 'extension/camino', 11.9 * k, 6.3 * k, 0, 28, 'verde_j')
+        camara((0, -95, 80), (0, -1, 1), 54)
     else: put(c, view[6:], 0, 0); camara((0, -250, 205), (0, 0, 9), 88)
     luz('Sol', (-300, -160, 420), (0, 0, 0), 3.6e6, 110, (1, .92, .8)); luz('Relleno', (400, -400, 300), (0, 0, 0), 1.6e6, 400, (.75, .86, 1))
 if view == 'reverso':                                       # marca 5-6 por debajo
@@ -345,6 +445,9 @@ if view == 'reverso':                                       # marca 5-6 por deba
 if view == 'blend56':
     c = col('Piezas_para_editar')
     for k, t in enumerate(EXTENSION): put(c, 'extension/' + t, 520 + (k % 6) * 105, 260 - (k // 6) * 110)
+if view in ('blend_ck', 'blend_ck56'):
+    c = col('Piezas_para_editar'); ext = view[-2:] == '56'
+    for k, t in enumerate(CIU.CIUDADES56 if ext else CIU.CIUDADES): put(c, CK + t, (600 if ext else 520) + (k % 5) * 95, 180 - (k // 5) * 90, 0, 0, 'verde_j' if ext and CAPAS[t if t in CAPAS else t.split('_')[0]][0][1] == 'jugador' else None)
 if view == 'blend':
     c = col('Piezas_para_editar')
     for k, t in enumerate([*CATALOGO, 'ladron']): put(c, t, 420 + (k % 6) * 105, 260 - (k // 6) * 110)
