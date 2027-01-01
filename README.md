@@ -10,7 +10,7 @@ Base game for 3 to 4 players, plus an extension for 5 to 6. Designed for single-
 ![Pieces](https://img.shields.io/badge/pieces-152_+_73-f9b62a?style=for-the-badge)
 ![Players](https://img.shields.io/badge/players-3_to_6-2f9e44?style=for-the-badge)
 ![Supports](https://img.shields.io/badge/supports-0-e8590c?style=for-the-badge)
-![PLA](https://img.shields.io/badge/PLA-1_kg_+_450_g-1c7ed6?style=for-the-badge)
+![PLA](https://img.shields.io/badge/PLA-1_kg_+_440_g-1c7ed6?style=for-the-badge)
 
 ![Blender](https://img.shields.io/badge/Blender-5.3-E87D0D?style=flat-square&logo=blender&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
@@ -33,7 +33,7 @@ Base game for 3 to 4 players, plus an extension for 5 to 6. Designed for single-
 - **Magnetic tiles:** any side of any tile connects to any other.
 - **One color is enough:** print each piece in a single color, or swap filament at a set height for the full look.
 - **Zero supports:** every model is designed to print straight off the bed.
-- **Packed with detail:** houses with chimneys, towers, windmills, mountains with a mine, ships and a whale.
+- **Packed with detail:** hilltop villages, walled cities, windmills, mountains with a mine, ships and a whale.
 - **A robber with an axe:** arm raised, ready to ruin someone's turn.
 - **Room for six:** the extension adds 11 new terrains, a lighthouse, a shipwreck, two player colors and printable cards.
 - **Everything is code:** change a number, run one command, get new STLs.
@@ -42,9 +42,9 @@ Base game for 3 to 4 players, plus an extension for 5 to 6. Designed for single-
 
 <img src="basegame/renders/5_detalle.jpg" alt="Close-up of the board" width="100%">
 
-| House, tower, roads and robber | Harbors with raised icons |
+| Settlement, city, roads and robber | Harbors with raised icons |
 |:---:|:---:|
-| <img src="basegame/renders/3_casa_torre_ladron.jpg" alt="House, tower, roads and robber"> | <img src="basegame/renders/6_puertos.jpg" alt="Harbors"> |
+| <img src="basegame/renders/3_poblado_ciudad_ladron.jpg" alt="Settlement, city, roads and robber"> | <img src="basegame/renders/6_puertos.jpg" alt="Harbors"> |
 
 <sub>These are Blender renders of the same models you print.</sub>
 
@@ -56,7 +56,7 @@ Base game for 3 to 4 players, plus an extension for 5 to 6. Designed for single-
 
 | Nozzle | Layer | Infill | Walls | Supports | Brim |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 0.4 mm | 0.2 mm | 12% | 2 | None | 3 mm, only for `ciudad` and `ladron` |
+| 0.4 mm | 0.2 mm | 12% | 2 | None | 3 mm, only for `ladron` |
 
 > [!TIP]
 > Start with `ladron.stl` and one `mar.stl`. They tell you if the joints and magnets fit on your printer before you commit to the full set.
@@ -105,8 +105,8 @@ File names are in Spanish. Time and weight are per piece. Heights are where you 
 | `ficha_3`, `4`, `5`, `9`, `10`, `11` | Tokens | 2 each | 5 min | 1 g | cream, black at 3 mm |
 | `ficha_6`, `ficha_8` | Tokens 6 and 8 | 2 each | 5 min | 1 g | cream, red at 3 mm |
 | `camino` | Road | 60 | 5 min | 0.7 g | player color |
-| `poblado` | Settlement | 20 | 12 min | 1.7 g | wood, player color at 10.5 mm |
-| `ciudad` | City | 16 | 18 min | 2.5 g | wood, player color at 17.5 mm |
+| `poblado` | Settlement | 20 | 10 min | 1.1 g | player color |
+| `ciudad` | City | 16 | 18 min | 2.1 g | player color |
 | `ladron` | Robber | 1 | 18 min | 2.6 g | dark gray |
 
 </details>
@@ -123,7 +123,7 @@ It grows the board to **30 terrains and 11 harbors**, in rows of 3-4-5-6-5-4-3. 
 
 | Lighthouse, shipwreck and wool harbor | Green and brown players |
 |:---:|:---:|
-| <img src="extension/renders/3_mar_y_puerto.jpg" alt="Lighthouse, shipwreck and wool harbor"> | <img src="extension/renders/4_figuras.jpg" alt="Green and brown houses, towers and roads"> |
+| <img src="extension/renders/3_mar_y_puerto.jpg" alt="Lighthouse, shipwreck and wool harbor"> | <img src="extension/renders/4_figuras.jpg" alt="Green and brown settlements, cities and roads"> |
 
 | Group | Pieces | Count |
 |---|---|:---:|
@@ -135,7 +135,7 @@ It grows the board to **30 terrains and 11 harbors**, in rows of 3-4-5-6-5-4-3. 
 | Cards | 25 resources and 9 development, as a PDF | **34** |
 | Cost tables | one per new player, same PDF | **2** |
 
-**Total:** 73 printed pieces, about 36 hours and 450 g of PLA. The 10 tokens plus the 18 in the base game make the full set of 28.
+**Total:** 73 printed pieces, about 35 hours and 440 g of PLA. The 10 tokens plus the 18 in the base game make the full set of 28.
 
 <img src="extension/renders/6_cartas.jpg" alt="Printable cards and cost table" width="100%">
 
@@ -160,8 +160,8 @@ It grows the board to **30 terrains and 11 harbors**, in rows of 3-4-5-6-5-4-3. 
 | `puerto_lana` | 2:1 wool harbor | 1 | 1h25 | 21 g | same as 3:1 |
 | `ficha_2` to `ficha_12` | Number tokens | 1 each | 6 min | 1 g | cream, black at 3 mm (red for 6 and 8) |
 | `camino` | Road | 30 | 5 min | 0.7 g | green or brown |
-| `poblado` | Settlement | 10 | 12 min | 1.7 g | wood, green or brown at 10.5 mm |
-| `ciudad` | City | 8 | 18 min | 2.5 g | wood, green or brown at 17.5 mm |
+| `poblado` | Settlement | 10 | 10 min | 1.1 g | green or brown |
+| `ciudad` | City | 8 | 18 min | 2.1 g | green or brown |
 
 </details>
 
@@ -250,7 +250,7 @@ flowchart LR
 | I want to change... | Where |
 |---|---|
 | Magnet size | `IMAN_D` and `IMAN_H` in `scripts/piezas.py` |
-| Tiles, houses, towers or roads | `scripts/piezas.py` |
+| Tiles, settlements, cities or roads | `scripts/piezas.py` |
 | The robber | `scripts/ladron.py` |
 | Cameras and lights | `scripts/blender_escena.py` |
 | Cards and cost tables | `extension/cartas/cartas.html` |

@@ -36,7 +36,7 @@ const ICO={ // dibujos propios en cuadros de 1 unidad
  cesta:['................','...oo......vv...','..oooo....vvvv..','..oooo.rr.vvvv..','...oo.rrrr.vv...','.kkkkkkkkkkkkkk.','.kttttttttttttk.','.kdtdtdtdtdtdtk.','..ktdtdtdtdtdk..','..kdtdtdtdtdtk..','..ktdtdtdtdtdk..','...kttttttttk...','...kkkkkkkkkk...','................','................','................']};
 const COL={k:'#24262b',b:'#2f6fb3',g:'#d9dde0',t:'#c79a5b',d:'#8a5a34',o:'#f0b429',r:'#b04a31',v:'#8b4bd8'};
 const pix=(g,mm)=>`<svg width="${mm}mm" height="${mm}mm" viewBox="0 0 16 16" shape-rendering="crispEdges">`+g.map((f,y)=>[...f].map((c,x)=>COL[c]?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`:'').join('')).join('')+'</svg>';
-const DES={caballero:['Caballero','#2f5fa3','#dbe6f3',()=>pix(ICO.escudo,27),'Manda al ladrón a otro terreno. Luego toma al azar una carta de un rival que tenga casa o torre ahí.'],
+const DES={caballero:['Caballero','#2f5fa3','#dbe6f3',()=>pix(ICO.escudo,27),'Manda al ladrón a otro terreno. Luego toma al azar una carta de un rival que tenga poblado o ciudad ahí.'],
  carreteras:['Carreteras','#0f7d52','#d8efe3',()=>'<img src="caminos.png">','Coloca gratis dos carreteras tuyas. Deben seguir las reglas normales de construcción.'],
  monopolio:['Monopolio','#9a5a1c','#f3e3cc',()=>pix(ICO.cofre,27),'Nombra una materia prima. Los demás te entregan todas las cartas que tengan de ella.'],
  abundancia:['Abundancia','#6d3bb0','#e8dcf6',()=>pix(ICO.cesta,27),'Toma de la reserva dos materias primas a tu gusto. Pueden ser iguales.']};
@@ -57,7 +57,7 @@ const RA=reves('#24572f','#2f6b3b','#f0b429'),RD=reves('#4a2a7a','#5a3691','#d9d
 for(let i=0;i<25;i+=9){const t=mazo.slice(i,i+9);hoja(t.map(recurso),`Materias primas, hoja ${i/9+1} de 3`);hoja(t.map(()=>RA),`Reverso de materias primas, hoja ${i/9+1} de 3`)}
 hoja(dev.map(desa),'Cartas de desarrollo');hoja(dev.map(()=>RD),'Reverso de desarrollo');
 const it=l=>`<div class="rec">${l.map(r=>`<i style="--c:${REC[r][1]}">${REC[r][0].toUpperCase()}</i>`).join('')}</div>`;
-const F=[['Carretera','0 puntos',['madera','ladrillo']],['Poblado (casa)','1 punto',['madera','ladrillo','lana','trigo']],['Ciudad (torre)','2 puntos',['trigo','trigo','mineral','mineral','mineral']],['Carta de desarrollo','sorpresa',['lana','trigo','mineral']]];
+const F=[['Carretera','0 puntos',['madera','ladrillo']],['Poblado','1 punto',['madera','ladrillo','lana','trigo']],['Ciudad','2 puntos',['trigo','trigo','mineral','mineral','mineral']],['Carta de desarrollo','sorpresa',['lana','trigo','mineral']]];
 const tabla=x=>`<div class="tabla" style="left:${x}mm"><div class="dentro"><h2>Cuánto cuesta</h2>${F.map(f=>`<div class="fila"><b>${f[0]}<span>${f[1]}</span></b>${it(f[2])}</div>`).join('')}<div class="nota">Ruta más larga (5 o más): 2 puntos<br>Ejército más grande (3 o más): 2 puntos<br>Gana quien llega a 10 en su turno</div></div></div>`;
 html+=`<div class="hoja">${tabla(16)}${tabla(112)}<div class="pie">Tablas de costes: una por jugador nuevo</div></div>`;
 document.body.innerHTML=html;

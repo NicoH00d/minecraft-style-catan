@@ -314,21 +314,21 @@ if view == 'ladron':
 if view == 'casas':
     c = col('Casas')
     put(c, 'poblado', -25, -3, 0, 28, JUG['rojo']); put(c, 'ciudad', 3, 4, 0, 22, 'azul'); put(c, 'ladron', 30, -1, 0, -34)
-    put(c, 'camino', -24, -20, 0, 6, 'rojo'); put(c, 'camino', 8, -18, 0, -4, 'azul')
-    luz('Sol', (-110, -170, 170), (0, 0, 0), 9.0e5, 45, (1, .92, .8)); luz('Relleno', (180, -200, 70), (0, 0, 0), 4.5e5, 160, (.8, .88, 1)); camara((0, -130, 66), (2, -4, 14), 46)
+    put(c, 'camino', -29, -27, 0, 6, 'rojo'); put(c, 'camino', 6, -27, 0, -4, 'azul')
+    luz('Sol', (-110, -170, 170), (0, 0, 0), 9.0e5, 45, (1, .92, .8)); luz('Relleno', (180, -200, 70), (0, 0, 0), 4.5e5, 160, (.8, .88, 1)); camara((0, -128, 78), (1, -9, 16), 47)
 if view == 'figuras':
     c = col('Figuras')
     for k, (j, h) in enumerate(JUG.items()):
         x = -66 + k * 34
-        put(c, 'ciudad', x + 8, 14, 0, -12, h); put(c, 'poblado', x - 9, 8, 0, 14, h); put(c, 'camino', x, -10, 0, 4, h)
+        put(c, 'ciudad', x + 8, 19, 0, -12, h); put(c, 'poblado', x - 9, 5, 0, 14, h); put(c, 'camino', x, -16, 0, 4, h)
     put(c, 'ladron', 74, 8, 0, -14)
-    for k, n in enumerate((3, 6, 8, 11, 12)): put(c, f'ficha_{n}', -52 + k * 28, -34)
+    for k, n in enumerate((3, 6, 8, 11, 12)): put(c, f'ficha_{n}', -52 + k * 28, -37)
     luz('Sol', (-200, -120, 300), (0, 0, 0), 2.2e6, 90, (1, .92, .8)); luz('Relleno', (300, -300, 200), (0, 0, 0), 7e5, 300, (.75, .86, 1)); camara((0, -190, 130), (2, -6, 6), 42)
 if view == 'figuras56':
     c = col('Figuras'); X = 'extension/'
     for k, (j, h) in enumerate(JUG_EXT.items()):
         x = -34 + k * 62
-        put(c, X + 'ciudad', x + 10, 16, 0, -12, h); put(c, X + 'poblado', x - 13, 10, 0, 16, h); put(c, X + 'camino', x - 2, -9, 0, 4, h)
+        put(c, X + 'ciudad', x + 10, 16, 0, -12, h); put(c, X + 'poblado', x - 13, 10, 0, 16, h); put(c, X + 'camino', x - 2, -13, 0, 4, h)
     for k, n in enumerate((2, 6, 8, 12)): put(c, f'{X}ficha_{n}', -44 + k * 29, -34)
     luz('Sol', (-200, -120, 300), (0, 0, 0), 2.2e6, 90, (1, .92, .8)); luz('Relleno', (300, -300, 200), (0, 0, 0), 7e5, 300, (.75, .86, 1)); camara((0, -170, 120), (0, -8, 6), 48)
 if view.startswith('carta:'):                               # ilustracion con fondo transparente para las cartas

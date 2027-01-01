@@ -806,80 +806,114 @@ def F(*c):
     v = P(*c); v.fino = True; return v
 
 
-def cuerpo(v, x0, y0, x1, y1, z0, z1, muro, seed, poste='tierra', pw=4, relieve='piedra'):
-    """muro hundido 1 mm respecto a los postes de tronco. relieve: piedra (bloques salteados) o tabla (surcos)"""
-    r = np.random.default_rng(seed)
-    v.box(x0 + 2, y0 + 2, z0, x1 - x0 - 4, y1 - y0 - 4, z1 - z0, muro)
-    if relieve == 'tabla':
-        for z in range(z0, z1, 4): v.box(x0 + 1, y0 + 1, z, x1 - x0 - 2, y1 - y0 - 2, min(3, z1 - z), muro)
-    else:
-        for k, z in enumerate(range(z0, z1, 3)):
-            h = min(3, z1 - z)
-            for y in (y0 + 1, y1 - 2):
-                for x in range(x0 + 2 - k % 2 * 2, x1 - 2, 4):
-                    if r.random() < .62: v.box(max(x, x0 + 2), y, z, 3, 1, h - (h == 3), muro)
-            for x in (x0 + 1, x1 - 2):
-                for y in range(y0 + 2 - k % 2 * 2, y1 - 2, 4):
-                    if r.random() < .62: v.box(x, max(y, y0 + 2), z, 1, 3, h - (h == 3), muro)
-    for x in (x0, x1 - pw):
-        for y in (y0, y1 - pw): v.box(x, y, z0, pw, pw, z1 - z0, poste)
+RP = 18.45      # radio de la loma del poblado: 9.2 mm, cabe entre los caminos con cualquier giro. Un bloque = 1 mm = 2 unidades
 
 
-def ventana(v, x, y, z, eje, s, w=4, h=5, vidrio='tabla', marco='tierra'):
-    """marco de madera de 0.5 mm que sobresale y vidrio hundido. eje = normal del muro, s = sentido, (x, y) = cara del muro"""
-    def caja(a0, a, n0, n, z0, dz, c):          # a = a lo ancho, n = normal
-        n0 = n0 if s > 0 else -n0 - n
-        if eje == 1: v.box(x + a0, y + n0, z0, a, n, dz, c)
-        else: v.box(x + n0, y + a0, z0, n, a, dz, c)
-    caja(-w // 2 - 1, w + 2, -2, 3, z - 1, h + 2, marco)
-    caja(-w // 2, w, -1, 2, z, h, None); caja(-w // 2, w, -2, 1, z, h, vidrio)
+def circulo(r, paso=2):
+    """mascara redonda hecha de bloques; r llega hasta la esquina mas lejana de cada bloque"""
+    a = (np.arange(N) // paso) * paso - O + paso / 2
+    x, y = np.meshgrid(a, a, indexing='ij')
+    return np.hypot(np.abs(x) + paso / 2, np.abs(y) + paso / 2) <= r
+
+
+def casita(v, x, y, z, w, d, h, eje, col, puerta, ventanas, alero=2, chim=None):
+    """casa de bloques. (x, y) esquina, h alto del muro, eje de la cumbrera (0 = x, 1 = y). puerta y ventanas: lados 'NSEO'"""
+    v.box(x + 1, y + 1, z, w - 2, d - 2, h, 'piedra'); v.box(x, y, z, w, d, 1, 'piedra')
+    for px in (x, x + w - 2):
+        for py in (y, y + d - 2): v.box(px, py, z, 2, 2, h, 'tierra')
+    v.box(x, y, z + h - 1, w, d, 1, 'tierra')                                                    # viga
+    L = (d if eje == 0 else w) + 2 * alero; k = 0
+    if chim:
+        cx, cy, dz = chim; v.box(cx, cy, z + h, 3, 3, L // 2 + dz, 'piedra')
+    while L - 4 * k > 0:                                                                         # techo de escalones de 1 mm
+        t = L - 4 * k
+        if eje == 0: v.box(x - 1, y - alero + 2 * k, z + h + 2 * k, w + 2, t, 2, col)
+        else: v.box(x - alero + 2 * k, y - 1, z + h + 2 * k, t, d + 2, 2, col)
+        if t > 4:                                                                                # fronton hundido: se ve el borde en zigzag
+            for e in (0, 1):
+                if eje == 0: v.box(x - 1 if e == 0 else x + w, y - alero + 2 * k + 2, z + h + 2 * k, 1, t - 4, 2, None)
+                else: v.box(x - alero + 2 * k + 2, y - 1 if e == 0 else y + d, z + h + 2 * k, t - 4, 1, 2, None)
+        k += 1
+    def hueco(lado, a, z0, dz, hondo):
+        cx, cy = x + w // 2, y + d // 2
+        if lado in 'SN': v.box(cx - a // 2, y + (0 if lado == 'S' else d - 1 - hondo), z0, a, 1 + hondo, dz, None)
+        else: v.box(x + (0 if lado == 'O' else w - 1 - hondo), cy - a // 2, z0, 1 + hondo, a, dz, None)
+    hueco(puerta, 2, z + 1, 4, 2)
+    for l in ventanas: hueco(l, 2, z + 3, 2, 1)
+
+
+def almenas(v, x, y, z, dx, dy, h, col):
+    """bloques de 1 mm con huecos de 1 mm a lo largo de un muro"""
+    for k in range(0, max(dx, dy) - 1, 4):
+        if dx >= dy: v.box(x + k, y, z, 2, dy, h, col)
+        else: v.box(x, y + k, z, dx, 2, h, col)
+
+
+def torre_mayor(v, x, y, L, h, col):
+    """torre de castillo: paredes lisas, una ventana por cara y azotea plana con almenas NnNnN"""
+    v.box(x, y, 0, L, L, h, col); m = L // 2 - 1
+    for a, b, da, db in ((m, 0, 3, 2), (m, L - 2, 3, 2), (0, m, 2, 3), (L - 2, m, 2, 3)): v.box(x + a, y + b, h - 8, da, db, 5, None)
+    x, y, M = x - 1, y - 1, L + 2                                                                # corona 0.5 mm mas ancha
+    v.box(x, y, h, M, M, 3, col); v.box(x + 2, y + 2, h + 2, M - 4, M - 4, 1, None)
+    for a in range(0, M, 5):                                                                     # N de 1.5 mm, n de 1 mm
+        for q in (0, M - 2): v.box(x + a, y + q, h + 3, 3, 2, 3, col); v.box(x + q, y + a, h + 3, 2, 3, 3, col)
 
 
 def poblado(col='rojo'):
-    """casita cuadrada: postes de tronco, muro de piedra y techo escalonado a cuatro aguas"""
-    v = F(col, 'tierra', 'piedra', 'tabla')
-    v.sq(0, 0, 0, 26, 2, 'piedra')                                                             # cimiento
-    cuerpo(v, -11, -11, 11, 11, 2, 19, 'piedra', 3, pw=3)
-    for k in range(3): v.sq(0, 0, 15 + 2 * k, 22 + 2 * k, 2, 'tierra')                          # mensulas del alero
-    for k in range(7): v.sq(0, 0, 21 + 2 * k, 28 - 4 * k, 2, col)
-    # puerta con marco y dos escalones
-    v.box(-4, -11, 2, 8, 3, 14, 'tierra'); v.box(-3, -11, 4, 6, 2, 11, None); v.box(-3, -10, 4, 6, 2, 11, 'tabla'); v.box(1, -11, 9, 1, 1, 1, 'tierra')
-    v.box(-4, -14, 0, 8, 5, 2, 'tabla'); v.box(-4, -12, 2, 8, 3, 2, 'tabla')
-    ventana(v, 9, 0, 8, 0, 1); ventana(v, -9, 0, 8, 0, -1); ventana(v, 0, 9, 8, 1, 1)
-    v.box(4, 4, 21, 5, 5, 14, 'piedra'); v.box(5, 5, 33, 3, 3, 2, None)                          # chimenea
+    """aldea: tres casitas a distinta altura sobre una loma de bloques, con pozo, huerto, vereda y arbol"""
+    v = F(col, 'tierra', 'piedra', 'pasto')
+    a = np.arange(N) // 2 * 2 - O + 1.; X, Y = np.meshgrid(a, a, indexing='ij')
+    m = circulo(RP); G = v.c('pasto')
+    v.g[m, 0:2] = G
+    v.g[m & (Y > -5 + 2.2 * np.sin(X * .33 + .6)), 2:4] = G
+    v.g[m & (Y > 0) & (X < 2 + 2 * np.sin(Y * .5)), 4:6] = G
+    # vereda con escalones, medio bloque mas abajo
+    v.box(1, -19, 1, 4, 12, 1, None); v.box(1, -8, 2, 4, 2, 1, 'pasto')
+    casita(v, -12, 1, 6, 12, 10, 8, 0, col, 'S', 'ONE', chim=(-10, 7, 3))
+    casita(v, 4, -4, 4, 10, 10, 7, 1, col, 'S', 'EN', chim=(11, 2, 3))
+    casita(v, -12, -11, 2, 8, 8, 6, 1, col, 'S', 'OE', alero=1)
+    # pozo con techito
+    x, y = 7, -13
+    v.box(x, y, 2, 6, 6, 3, 'piedra'); v.box(x + 2, y + 2, 3, 2, 2, 2, None)
+    for q in (x, x + 4): v.box(q, y + 2, 5, 2, 2, 3, 'tierra')
+    v.box(x - 1, y, 8, 8, 6, 1, col); v.box(x - 1, y + 1, 9, 8, 4, 1, col); v.box(x - 1, y + 2, 10, 8, 2, 1, col)
+    # huerto: marco de troncos y surcos
+    v.box(-4, -17, 2, 5, 7, 1, 'tierra')
+    for k, q in enumerate((-4, -1)):
+        for j in range(3): v.box(q, -17 + 2 * j + j // 2, 3, 2, 2, 1 + (j + k) % 2, col)
+    # arbol
+    x, y = 7, 7
+    v.box(x + 2, y + 2, 4, 2, 2, 6, 'tierra'); v.box(x, y, 9, 6, 6, 5, col); v.box(x + 1, y + 1, 14, 4, 4, 2, col)
     return v
 
 
 def ciudad(col='rojo'):
-    """torre de dos pisos: abajo piedra, arriba tablas en voladizo, techo escalonado a dos aguas, con ala baja"""
-    v = F(col, 'tierra', 'piedra', 'tabla')
-    x0, x1, y0, y1 = -12, 6, -9, 9
-    v.box(-14, -12, 0, 28, 24, 2, 'piedra')                                                    # cimiento
-    # ala baja
-    cuerpo(v, 0, -7, 14, 7, 2, 14, 'piedra', 8, pw=3)
-    v.box(2, -8, 13, 12, 16, 1, 'tierra')
-    for k in range(5): v.box(2, -9 + 2 * k, 14 + 2 * k, 12, 18 - 4 * k, 2, col)
-    ventana(v, 12, 0, 6, 0, 1, w=4, h=4)
-    # planta baja
-    cuerpo(v, x0, y0, x1, y1, 2, 18, 'piedra', 5, pw=3)
-    v.box(-7, y0, 2, 8, 3, 13, 'tierra'); v.box(-6, y0, 3, 6, 2, 11, None); v.box(-6, y0 + 1, 3, 6, 2, 11, 'tabla'); v.box(-2, y0, 8, 1, 1, 1, 'tierra')
-    v.box(-7, -12, 0, 8, 4, 4, 'tabla')
-    ventana(v, x0 + 2, 0, 8, 0, -1); ventana(v, -3, y1 - 2, 8, 1, 1)
-    # vigas del voladizo y piso alto
-    for k in range(3): v.box(x0 - k, y0 - k, 15 + 2 * k, x1 - x0 + 2 * k, y1 - y0 + 2 * k, 2, 'tierra')
-    X0, X1, Y0, Y1 = x0 - 2, x1 + 2, y0 - 2, y1 + 2
-    cuerpo(v, X0, Y0, X1, Y1, 21, 36, 'tabla', 6, pw=3, relieve='tabla')
-    ventana(v, -3, Y0 + 2, 25, 1, -1, w=6, h=6, vidrio='piedra'); ventana(v, -3, Y1 - 2, 25, 1, 1, w=6, h=6, vidrio='piedra')
-    ventana(v, X0 + 2, 0, 25, 0, -1, w=6, h=6, vidrio='piedra'); ventana(v, X1 - 2, 0, 28, 0, 1, w=6, h=5, vidrio='piedra')
-    v.box(X0 - 1, Y0 + 1, 33, X1 - X0 + 2, Y1 - Y0 - 2, 2, 'tierra')
-    # techo: cumbrera en y, frontis de tablas y borde en zigzag
-    for k in range(7):
-        w = 26 - 4 * k; x = -3 - w // 2; z = 35 + 2 * k
-        v.box(x, Y0 - 1, z, w, Y1 - Y0 + 2, 2, col)
-        if w > 8:
-            for y in (Y0 - 1, Y1 - 1): v.box(x + 4, y, z, w - 8, 2, 2, None)
-            for y in (Y0 + 1, Y1 - 2): v.box(x + 4, y, z, w - 8, 1, 2, 'tabla')
-    v.box(-5, Y0 + 1, 36, 4, 1, 5, 'tierra'); v.box(-4, Y0 + 1, 37, 2, 1, 3, 'piedra')          # ventanuco
+    """ciudad amurallada: muros rectos con almenas, torres en las esquinas, puerta, casas, salon y torre mayor"""
+    v = F(col, 'tierra', 'piedra')
+    for x, y, a, b in ((-8, -16, 16, 32), (-16, -8, 32, 16), (-13, -13, 26, 26)): v.box(x, y, 0, a, b, 6, 'piedra')
+    # muros: paso de ronda y almenas
+    for x, y, a, b in ((-8, -16, 16, 3), (-8, 13, 16, 3), (-16, -8, 3, 16), (13, -8, 3, 16)): v.box(x, y, 6, a, b, 4, 'piedra')
+    for x in (-16, 14): almenas(v, x, -5, 10, 2, 11, 2, 'piedra')
+    almenas(v, -5, 14, 10, 11, 2, 2, 'piedra')
+    # torres de esquina
+    def torre(x, y, L, z, techo):
+        v.box(x, y, 0, L, L, z, 'piedra'); v.box(x, y, z - 1, L, L, 1, 'tierra')
+        if techo:
+            for k in range((L + 2) // 2): v.box(x - 1 + k, y - 1 + k, z + 2 * k, L + 2 - 2 * k, L + 2 - 2 * k, 2, col)
+        else:
+            for p in range(0, L, 4):
+                for q in range(0, L, 4):
+                    if p in (0, L - 2) or q in (0, L - 2): v.box(x + p, y + q, z, 2, 2, 2, 'piedra')
+        for p, q, a, b in ((L // 2 - 1, 0, 2, 1), (L // 2 - 1, L - 1, 2, 1), (0, L // 2 - 1, 1, 2), (L - 1, L // 2 - 1, 1, 2)): v.box(x + p, y + q, z - 5, a, b, 3, None)
+    torre(-13, -13, 6, 16, False); torre(7, -13, 6, 16, False); torre(7, 7, 6, 24, True)
+    # casas
+    casita(v, -12, -6, 6, 8, 8, 6, 1, col, 'S', 'E', alero=1)
+    casita(v, 4, -6, 6, 8, 8, 6, 1, col, 'S', 'O', alero=1)
+    # salon y torre mayor
+    casita(v, -3, 3, 6, 12, 10, 14, 0, col, 'S', 'SNE')
+    torre_mayor(v, -12, 2, 11, 36, 'piedra')
+    # puerta
+    v.box(-5, -17, 0, 10, 5, 12, 'piedra'); almenas(v, -5, -17, 12, 10, 5, 2, 'piedra'); v.box(-2, -17, 2, 4, 3, 6, None); v.box(-1, -17, 8, 2, 3, 1, None)
     return v
 
 
@@ -905,7 +939,7 @@ CAPAS = {
     'montana': [(0, 'piedra2'), (7, 'piedra'), (34, 'blanco')], 'colinas': [(0, 'arcilla'), (7, 'naranja'), (19, 'arcilla')], 'desierto': [(0, 'arena2'), (7, 'arena')],
     'mar_faro': [(0, 'mar'), (10, 'blanco'), (40, 'rojo')], 'mar_naufragio': [(0, 'mar'), (9, 'tierra'), (26, 'blanco')],
     'mar': [(0, 'mar'), (10, 'blanco')], 'mar_ballena': [(0, 'mar'), (10, 'blanco')], 'puerto': [(0, 'mar'), (9, 'tierra'), (14, 'crema')],
-    'ficha': [(0, 'crema'), (3, 'negro')], 'poblado': [(0, 'tabla'), (10.5, 'jugador')], 'ciudad': [(0, 'tabla'), (17.5, 'jugador')], 'camino': [(0, 'jugador')], 'ladron': [(0, 'capa')]}
+    'ficha': [(0, 'crema'), (3, 'negro')], 'poblado': [(0, 'jugador')], 'ciudad': [(0, 'jugador')], 'camino': [(0, 'jugador')], 'ladron': [(0, 'capa')]}
 UNO = dict(bosque='hoja2', pradera='lima', campo='oro', montana='piedra', colinas='naranja', desierto='arena', mar='mar', mar_ballena='mar', puerto='mar',
            ficha='crema', poblado='jugador', ciudad='jugador', camino='jugador', ladron='capa')
 JUG = dict(rojo='rojo', azul='azul', blanco='crudo', naranja='naranja_j')

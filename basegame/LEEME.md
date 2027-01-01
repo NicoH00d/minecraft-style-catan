@@ -18,18 +18,18 @@ Diseño original de bloques, para impresora de **un solo color**. Hexágono de 7
 | ficha 3, 4, 5, 9, 10, 11 | 2 de cada una | 5 min | 1 g | crema, negro a 3 mm |
 | ficha 6 y 8 | 2 de cada una | 5 min | 1 g | crema, rojo a 3 mm |
 | camino | 15 por jugador | 5 min | 0.7 g | color del jugador |
-| poblado (casa) | 5 por jugador | 12 min | 1.7 g | madera, color del jugador a 10.5 mm |
-| ciudad (torre) | 4 por jugador | 18 min | 2.5 g | madera, color del jugador a 17.5 mm |
+| poblado | 5 por jugador | 10 min | 1.1 g | color del jugador |
+| ciudad | 4 por jugador | 18 min | 2.1 g | color del jugador |
 | ladron (4 partes en un archivo) | 1 | 18 min | 2.6 g | gris oscuro, sin cambios |
 
 **Total: 152 piezas, unas 74 h y 1 kg de PLA.**
 
 ## Dos formas de imprimir
-1. **Un color por pieza:** no hagas ningún cambio. Casa, torre y camino van enteros en el color del jugador.
+1. **Un color por pieza:** no hagas ningún cambio. Poblado, ciudad y camino van enteros en el color del jugador.
 2. **Con cambio de filamento:** en el laminador agrega un "cambio de color" o "pausa" a la altura de la tabla. La impresora se detiene, cambias el rollo y sigue. Junta piezas iguales en la misma cama para hacer un solo cambio.
 
 ## Ajustes
-Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**. A `ciudad` y `ladron` ponles borde (brim) de 3 mm: tienen poco apoyo en la cama.
+Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**. A `ladron` ponle borde (brim) de 3 mm: tiene poco apoyo en la cama.
 
 ## Armar el ladrón
 `ladron.stl` trae cuerpo, cabeza, hacha y base acostados en la misma cama. Con una gota de pegamento en cada unión:
