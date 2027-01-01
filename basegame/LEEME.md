@@ -17,12 +17,12 @@ Diseño original de bloques, para impresora de **un solo color**. Hexágono de 7
 | ficha 2 y 12 | 1 de cada una | 5 min | 1 g | crema, negro a 3 mm |
 | ficha 3, 4, 5, 9, 10, 11 | 2 de cada una | 5 min | 1 g | crema, negro a 3 mm |
 | ficha 6 y 8 | 2 de cada una | 5 min | 1 g | crema, rojo a 3 mm |
-| camino | 15 por jugador | 5 min | 0.7 g | color del jugador |
+| camino | 15 por jugador | 7 min | 1 g | color del jugador |
 | poblado | 5 por jugador | 12 min | 1.5 g | color del jugador |
 | ciudad | 4 por jugador | 20 min | 2.3 g | color del jugador |
 | ladron (4 partes en un archivo) | 1 | 18 min | 2.6 g | gris oscuro, sin cambios |
 
-**Total: 152 piezas, unas 75 h y 1 kg de PLA.**
+**Total: 152 piezas, unas 77 h y 1 kg de PLA.**
 
 ## Dos formas de imprimir
 1. **Un color por pieza:** no hagas ningún cambio. Poblado, ciudad y camino van enteros en el color del jugador. Solo a las fichas conviene hacerles su cambio a 3 mm: con el número del mismo color casi no se lee.
@@ -31,7 +31,7 @@ Diseño original de bloques, para impresora de **un solo color**. Hexágono de 7
 **Colores de los jugadores:** elige los que no uses en las losetas, así los caminos resaltan. El naranja es el que más se pierde, junto a las colinas y el campo: cámbialo por morado o imprime las colinas en terracota.
 
 ## Ajustes
-Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**. A `ladron` ponle borde (brim) de 3 mm: tiene poco apoyo en la cama.
+Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**. A `ladron` y `camino` ponles borde (brim) de 3 mm: tienen poco apoyo en la cama.
 
 ## Armar el ladrón
 `ladron.stl` trae cuerpo, cabeza, hacha y base acostados en la misma cama. Con una gota de pegamento en cada unión:
@@ -51,6 +51,8 @@ Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**. A `ladron
 Cartas, dados y reglas.
 
 ## Expansiones
+Si vas a imprimir varias, la [guía de impresión](../PRINTING_GUIDE.md) (en inglés) junta los cuatro sets en 29 camas sin repetir nada.
+
 - [Ampliación para 5 y 6 jugadores](../extension/LEEME.md)
 - [Ciudades y Caballeros](../cities-and-knights/LEEME.md) y su [ampliación para 5 y 6](../cities-and-knights-5-6/LEEME.md)
 

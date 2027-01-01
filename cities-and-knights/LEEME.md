@@ -45,7 +45,7 @@ Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**.
 En el cuadro, el peldaño dice lo que cuesta: el 1 vale una mercancía, el 5 vale cinco. Los puntos grabados son el valor más alto del dado rojo con el que robas carta. Las almenas marcan los peldaños 4 y 5, donde se gana la metrópolis.
 
 ## Cartas
-`cartas_caballeros.pdf` son 24 hojas tamaño carta:
+`cartas_caballeros.pdf` tiene 24 páginas tamaño carta, que salen en 13 hojas:
 
 | Cartas | Cantidad |
 |---|---|
@@ -54,7 +54,7 @@ En el cuadro, el peldaño dice lo que cuesta: el 1 vale una mercancía, el 5 val
 | Defensor | 6 |
 | Hoja de ayuda | 1 por jugador, 4 en total |
 
-1. Imprime al **100 %**, sin "ajustar a la página", a doble cara con volteo por el lado largo, en cartulina de 250 a 300 g.
+1. Imprime al **100 %**, sin "ajustar a la página", a doble cara con volteo por el lado largo, en cartulina de 250 a 300 g. Las páginas 23 y 24, las de ayuda, van por un solo lado.
 2. Corta con las marcas de las orillas. Cada carta mide 54 x 80 mm.
 3. Las mercancías van en la mano junto con las materias primas, así que usa **fundas con reverso opaco** (56 x 82 mm) en las dos. El reverso ya es igual al de las cartas de la [ampliación 5-6](../extension/LEEME.md).
 

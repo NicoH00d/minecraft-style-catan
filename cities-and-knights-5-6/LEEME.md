@@ -26,7 +26,7 @@ Es distinta de la ampliación 5-6 del juego base y no la reemplaza: **necesitas 
 Los de Ciudades y Caballeros: boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**, y borde (brim) de 3 mm en `yelmo`, `metropolis` y `marcador`.
 
 ## Cartas
-`cartas_caballeros_5-6.pdf` son 7 hojas: 18 mercancías (6 de tela, 6 de moneda y 6 de papel), 2 Defensor y 2 hojas de ayuda. Se imprimen igual: al **100 %**, a doble cara con volteo por el lado largo, y con fundas de reverso opaco.
+`cartas_caballeros_5-6.pdf` tiene 7 páginas, que salen en 4 hojas: 18 mercancías (6 de tela, 6 de moneda y 6 de papel), 2 Defensor y 2 hojas de ayuda. Se imprimen igual: al **100 %**, a doble cara con volteo por el lado largo, y con fundas de reverso opaco.
 
 ## Cómo se juega
 - El tablero es el de la ampliación 5-6 del base: 30 terrenos en filas de 3, 4, 5, 6, 5, 4 y 3, con 28 fichas. La flota bárbara va al lado.

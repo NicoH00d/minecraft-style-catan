@@ -62,12 +62,14 @@ Base game, 5-6 player extension and Cities & Knights. Designed for single-color 
    | Cities & Knights | 3 to 4 | Base game + [Cities & Knights](cities-and-knights/catan_voxel_ciudades_y_caballeros_impresion.zip) |
    | Cities & Knights | 5 to 6 | All three + [Cities & Knights 5-6](cities-and-knights-5-6/catan_voxel_ciudades_y_caballeros_5-6_impresion.zip) |
 
+   Printing more than one? The [printing guide](PRINTING_GUIDE.md) puts all four on 29 plates instead of 47, with nothing printed twice.
+
 2. **Open** the `.stl` files in your slicer (Cura, PrusaSlicer, Bambu Studio or any other).
 3. **Print** with these settings:
 
 | Nozzle | Layer | Infill | Walls | Supports | Brim |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 0.4 mm | 0.2 mm | 12% | 2 | None | 3 mm, only for `ladron` and the [small expansion pieces](#cities--knights) |
+| 0.4 mm | 0.2 mm | 12% | 2 | None | 3 mm, only for `camino`, `ladron` and the [small expansion pieces](#cities--knights) |
 
 > [!TIP]
 > Start with `ladron.stl` and one `mar.stl`. They tell you if the joints and magnets fit on your printer before you commit to the full set.
@@ -87,7 +89,7 @@ Base game, 5-6 player extension and Cities & Knights. Designed for single-color 
 | Cities | 4 per player | **16** |
 | Robber | 4 parts to glue | **1** |
 
-**Total:** 152 pieces, about 75 hours and 1 kg of PLA, as estimated by the slicer. You use the cards, dice and rules from your original game.
+**Total:** 152 pieces, about 77 hours and 1 kg of PLA, as estimated by the slicer. You use the cards, dice and rules from your original game.
 
 <details>
 <summary><b>Full print list: files, times and filament swaps</b></summary>
@@ -115,7 +117,7 @@ File names are in Spanish. Time and weight are per piece. Heights are where you 
 | `ficha_2`, `ficha_12` | Tokens 2 and 12 | 1 each | 5 min | 1 g | cream, black at 3 mm |
 | `ficha_3`, `4`, `5`, `9`, `10`, `11` | Tokens | 2 each | 5 min | 1 g | cream, black at 3 mm |
 | `ficha_6`, `ficha_8` | Tokens 6 and 8 | 2 each | 5 min | 1 g | cream, red at 3 mm |
-| `camino` | Road | 60 | 5 min | 0.7 g | player color |
+| `camino` | Road | 60 | 7 min | 1 g | player color |
 | `poblado` | Settlement | 20 | 12 min | 1.5 g | player color |
 | `ciudad` | City | 16 | 20 min | 2.3 g | player color |
 | `ladron` | Robber | 1 | 18 min | 2.6 g | dark gray |
@@ -146,7 +148,7 @@ It grows the board to **30 terrains and 11 harbors**, in rows of 3-4-5-6-5-4-3. 
 | Cards | 25 resources and 9 development, as a PDF | **34** |
 | Cost tables | one per new player, same PDF | **2** |
 
-**Total:** 73 printed pieces, about 36 hours and 440 g of PLA. The 10 tokens plus the 18 in the base game make the full set of 28.
+**Total:** 73 printed pieces, about 37 hours and 450 g of PLA. The 10 tokens plus the 18 in the base game make the full set of 28.
 
 <img src="extension/renders/6_cartas.jpg" alt="Printable cards and cost table" width="100%">
 
@@ -170,7 +172,7 @@ It grows the board to **30 terrains and 11 harbors**, in rows of 3-4-5-6-5-4-3. 
 | `puerto_general` | 3:1 harbor | 1 | 1h24 | 21 g | blue, brown at 9 mm, cream at 14 mm |
 | `puerto_lana` | 2:1 wool harbor | 1 | 1h25 | 21 g | same as 3:1 |
 | `ficha_2` to `ficha_12` | Number tokens | 1 each | 6 min | 1 g | cream, black at 3 mm (red for 6 and 8) |
-| `camino` | Road | 30 | 5 min | 0.7 g | green or brown |
+| `camino` | Road | 30 | 7 min | 1 g | green or brown |
 | `poblado` | Settlement | 10 | 12 min | 1.5 g | green or brown |
 | `ciudad` | City | 8 | 20 min | 2.3 g | green or brown |
 
@@ -368,6 +370,7 @@ flowchart LR
 <br>
 
 ```
+PRINTING_GUIDE.md                  all four sets on the fewest plates
 basegame/                          3 to 4 players
   catan_voxel_impresion.zip        all STLs plus the print guide
   catan_voxel.blend                board and pieces to view or edit in Blender

@@ -17,16 +17,16 @@ Se suma al [juego base](../basegame/LEEME.md): mismas medidas, mismos imanes, mi
 | puerto_general (3:1) | 1 | 1h24 | 21 g | azul, café a 9 mm, crema a 14 mm |
 | puerto_lana (2:1) | 1 | 1h25 | 21 g | azul, café a 9 mm, crema a 14 mm |
 | ficha 2, 3, 4, 5, 6, 8, 9, 10, 11, 12 | 1 de cada una | 6 min | 1 g | crema, negro a 3 mm (rojo en 6 y 8) |
-| camino | 15 por jugador, 30 en total | 5 min | 0.7 g | verde o café |
+| camino | 15 por jugador, 30 en total | 7 min | 1 g | verde o café |
 | poblado | 5 por jugador, 10 en total | 12 min | 1.5 g | verde o café |
 | ciudad | 4 por jugador, 8 en total | 20 min | 2.3 g | verde o café |
 
-**Total: 73 piezas, unas 36 h y 440 g de PLA.** Los archivos `camino`, `poblado` y `ciudad` son los mismos del juego base: solo cambia el color.
+**Total: 73 piezas, unas 37 h y 450 g de PLA.** Los archivos `camino`, `poblado` y `ciudad` son los mismos del juego base: solo cambia el color.
 
 La caja original trae 28 fichas porque reemplaza las del base. Aquí solo imprimes las 10 que faltan: con las 18 del base suman las mismas 28.
 
 ## Ajustes
-Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**.
+Boquilla 0.4, capa 0.2, relleno 12 %, 2 perímetros, **sin soportes**. Solo `camino` lleva borde (brim) de 3 mm.
 
 ## Imanes
 Discos de 5 x 2 mm, igual que en el base. El tablero grande usa **524** en total: 164 más que los 360 del base. Si ya llenaste todos los huecos del base (444), necesitas 180 para llenar también los de estas losetas.
